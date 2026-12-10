@@ -1,0 +1,28 @@
+/* Every colour in rGdle is defined here and nowhere else. Greys are neutral to warm; no pure black or white. */
+:root {
+  --bg: #1E1E1D;          /* page background */
+  --surface: #262625;     /* latest guess row, hover */
+  --line-soft: #2C2C2B;   /* row dividers */
+  --line: #3B3B39;        /* rg 0 ring */
+  --line-strong: #575653; /* input underline, label leaders */
+  --ink: #E4DED2;         /* text, the centre disc, rg +1 */
+  --ink-dim: #A39E95;     /* secondary text and domain names */
+  --ink-faint: #6E6B66;   /* rg 0, struck-through items */
+  --red: #D86A52;         /* rg -1, input caret */
+  --ochre: #C8A25A;       /* hints only */
+  --cable: #8A3A2B;       /* the single decorative red line in the background */
+
+  --ring: #33332F;        /* dotted rg rings on the board */
+  --cable-dark: #191918;  /* thick dark cables in the background */
+  --vessel: #292928;      /* angiogram vessel wall */
+  --vessel-core: #242423; /* angiogram vessel lumen */
+
+  /* chromosome ideogram band greys */
+  --band-1: #2E2E2C;
+  --band-2: #4A4946;
+  --band-3: #6E6B66;
+  --band-4: #8F8A82;
+  --band-5: #B5AFA4;
+
+  color-scheme: dark;
+}

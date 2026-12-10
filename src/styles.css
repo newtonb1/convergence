@@ -1,0 +1,177 @@
+/* Colours live in styles/tokens.css. One design: DM Serif Display (large) and DM Serif Text (everything else). */
+
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font: 400 15px/1.4 "DM Serif Text", serif;
+  font-synthesis: none;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+/* film grain over everything, about 8% */
+body::after {
+  content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 50; opacity: 0.08;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.5 0 0 0 0 0.5 0 0 0 0 0.5 0 0 0 1.6 -0.3'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+*, *::before, *::after { font-style: normal; }
+b, strong, h1, h2, h3, h4, th { font-weight: 400; }
+
+button { font: inherit; letter-spacing: inherit; text-transform: inherit; color: var(--ink); background: none;
+  border: none; border-bottom: 1px solid var(--line-strong); border-radius: 0; padding: 2px 0; cursor: pointer; }
+button:hover:not(:disabled) { color: var(--ink); border-bottom-color: var(--ink); background: var(--surface); }
+button:disabled { color: var(--ink-faint); text-decoration: line-through; cursor: default; }
+button.link { border-bottom: none; text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
+button.on { color: var(--ink); border-bottom-color: var(--ink); }
+
+.backdrop { position: fixed; inset: 0; width: 100%; height: 100%; z-index: -1; pointer-events: none;
+  /* keep the cables off the board: fully hidden inside its ring, fading back in just outside */
+  --m: radial-gradient(circle at var(--board-x, -9999px) var(--board-y, -9999px),
+    transparent 0, transparent var(--board-r, 0px), var(--bg) calc(var(--board-r, 0px) + 90px));
+  -webkit-mask-image: var(--m); mask-image: var(--m); }
+.backdrop .cable-dark { stroke: var(--cable-dark); }
+.backdrop .cable-rung { stroke: var(--line-soft); }
+.backdrop .cable { stroke: var(--cable); opacity: 0.45; }
+.backdrop .soma { fill: var(--cable-dark); }
+/* angiogram: a faint lighter wall around a darker lumen, just off the background */
+.backdrop .vessel { fill: var(--vessel); stroke: none; }
+.backdrop .vessel-core { fill: var(--vessel-core); stroke: none; }
+
+.msg { max-width: 640px; margin: 80px auto; padding: 0 16px; color: var(--ink-dim); }
+.msg pre, .msg code { font-family: inherit; text-transform: none; color: var(--ink); }
+
+/* Desktop: the page fits the window exactly; the board scales to the height left under the header,
+   and only the side column scrolls if the guess list grows long. */
+.app { max-width: 1600px; margin: 0 auto; padding: 14px 24px 16px; position: relative;
+  height: 100vh; height: 100dvh; display: flex; flex-direction: column; overflow: hidden; }
+.app.with-debug { height: auto; overflow: visible; }
+.app.with-debug main { height: calc(100dvh - 90px); }
+
+/* ---- header ---- */
+header { flex: 0 0 auto; display: flex; align-items: flex-end; justify-content: space-between; padding-bottom: 10px; }
+.wordmark { font-family: "DM Serif Display", serif; font-size: 48px; line-height: 1; margin: 0; letter-spacing: 0;
+  text-transform: none; padding-bottom: 0.18em; }
+.wordmark .sub-g { font-size: 0.58em; vertical-align: -0.34em; line-height: 0; margin: 0 0.06em 0 0.04em; }
+/* Motion-blur test on the wordmark. Remove the "motion" class (and the svg filter in App.tsx) to undo. */
+.defs-only { position: absolute; width: 0; height: 0; overflow: hidden; }
+.wordmark.motion { position: relative; }
+.wordmark.motion .wm-text { position: relative; }
+.wordmark.motion .wm-blur { position: absolute; left: 0; top: 0; pointer-events: none;
+  filter: url(#motion-blur); opacity: 0.55; transform: translateX(12px); }
+.header-right { display: flex; align-items: baseline; gap: 18px; }
+button.help { font-family: "DM Serif Display", serif; font-size: 22px; color: var(--ink-dim); text-decoration: none;
+  padding: 0 4px; line-height: 1; }
+button.help:hover:not(:disabled) { color: var(--ink); background: none; }
+
+/* intro: a plain rectangle over the dimmed page, closed with the X in its corner */
+.intro { position: fixed; inset: 0; z-index: 40; display: flex; align-items: center; justify-content: center;
+  padding: 16px; background: color-mix(in srgb, var(--bg) 90%, transparent); }
+.intro-body { position: relative; max-width: 440px; background: var(--bg); border: 1px solid var(--line);
+  padding: 22px 26px 18px; }
+.intro-x { position: absolute; top: 8px; right: 8px; width: 32px; height: 32px; padding: 9px; border: none;
+  line-height: 0; }
+.intro-x svg { width: 100%; height: 100%; fill: none; stroke: var(--ink-dim); stroke-width: 1.4; }
+.intro-x:hover:not(:disabled) { background: var(--surface); }
+.intro-x:hover svg { stroke: var(--ink); }
+.intro-label { font-size: 13px; letter-spacing: 0.12em; color: var(--ink-dim); margin-bottom: 14px; }
+.intro p { margin: 0 0 10px; font-size: 16px; line-height: 1.45; color: var(--ink); }
+.intro p.intro-src { font-size: 13px; color: var(--ink-dim); margin: 14px 0 0; }
+.count { font-size: 20px; color: var(--ink-dim); font-variant-numeric: tabular-nums; }
+
+/* ---- layout ---- */
+main { flex: 1 1 auto; min-height: 0; display: flex; gap: 40px; align-items: stretch; }
+.board-col { flex: 1 1 auto; min-width: 0; min-height: 0; display: flex; }
+aside { flex: 0 0 360px; display: flex; flex-direction: column; gap: 28px; padding-top: 24px; min-height: 0;
+  overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
+/* Narrow screens stack the board over the column, so the page itself has to scroll there. */
+@media (max-width: 1000px) {
+  .app { height: auto; overflow: visible; }
+  main { flex-direction: column; gap: 12px; }
+  .board { height: min(92vw, 72vh); }
+  aside { flex: 1 1 auto; width: 100%; padding-top: 0; overflow: visible; }
+}
+@media (max-width: 600px) {
+  .app { padding: 14px 16px 40px; }
+  .wordmark { font-size: 40px; }
+}
+
+/* ---- board ---- */
+.board { position: relative; flex: 1 1 auto; min-height: 0; }
+.board svg { width: 100%; height: 100%; display: block; overflow: visible; }
+.board svg text { font-family: "DM Serif Text", serif; }
+.board .b-label, .board .b-domain { letter-spacing: 0.04em; }
+.board .b-domain { letter-spacing: 0.12em; }
+.board .b-display { font-family: "DM Serif Display", serif; }
+.tip { position: absolute; pointer-events: none; background: var(--bg); border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line); padding: 6px 2px; font-size: 13px; color: var(--ink-dim);
+  white-space: nowrap; z-index: 5; }
+.tip-title { color: var(--ink); }
+
+/* ---- input ---- */
+.search { position: relative; }
+.search-label { display: block; font-size: 13px; letter-spacing: 0.12em; color: var(--ink-dim); margin-bottom: 4px; }
+.search input { width: 100%; font: inherit; font-size: 20px; letter-spacing: 0.04em; text-transform: uppercase;
+  color: var(--ink); caret-color: var(--red); background: none; border: none; border-radius: 0;
+  border-bottom: 1px solid var(--line-strong); padding: 4px 0 6px; outline: none; }
+.search input:focus { border-bottom-color: var(--ink-dim); }
+.matches { list-style: none; margin: 0; padding: 4px 0 0; position: absolute; left: 0; right: 0; z-index: 10;
+  background: var(--bg); }
+.matches li { padding: 6px 0; color: var(--ink-dim); cursor: pointer; border-bottom: 1px solid var(--line-soft); }
+.matches li.active { background: var(--surface); }
+.matches .hl { color: var(--ink); }
+.matches li.used, .matches li.used .hl { color: var(--ink-faint); text-decoration: line-through; cursor: default; }
+.m-via { color: var(--ink-dim); }
+.search-note { font-size: 13px; letter-spacing: 0.12em; color: var(--ink-dim); margin-top: 8px; }
+.search-note button.link { color: var(--ink); padding: 0; font-size: 13px; letter-spacing: 0.04em; }
+.search-note.feedback { display: flex; gap: 14px; align-items: baseline; font-size: 15px; letter-spacing: 0.04em; }
+
+/* ---- hint card ---- */
+.hints { border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); padding: 12px 0; }
+.hint + .hint { margin-top: 14px; }
+.hint-label { font-size: 13px; letter-spacing: 0.12em; color: var(--ochre); }
+.hint-head { font-size: 20px; color: var(--ochre); margin: 2px 0 4px; }
+.hint-body, .hint-rel { font-size: 14px; color: var(--ink-dim); }
+
+/* ---- guess list ---- */
+table.guesses { width: 100%; border-collapse: collapse; }
+.guesses td { padding: 7px 0; border-bottom: 1px solid var(--line-soft); vertical-align: baseline; font-size: 15px; }
+.guesses .num { width: 34px; color: var(--ink-dim); }
+.guesses .name { padding-right: 10px; }
+.guesses .rg { width: 62px; text-align: right; font-variant-numeric: tabular-nums; }
+.guesses .rank { width: 52px; text-align: right; color: var(--ink-dim); }
+.guesses tr.anchor .name { color: var(--ink-dim); }
+.guesses tr.latest td { background: var(--surface); }
+.guesses tr:hover td { background: var(--surface); }
+.guesses tr td:first-child { padding-left: 6px; }
+.guesses tr td:last-child { padding-right: 6px; }
+
+/* ---- end state ---- */
+.end { display: flex; flex-direction: column; gap: 10px; }
+.end-label, .end-sub { font-size: 13px; letter-spacing: 0.12em; color: var(--ink-dim); }
+.end-sub { margin-top: 12px; }
+.end-answer { font-family: "DM Serif Display", serif; font-size: 36px; line-height: 1.05; letter-spacing: 0.02em; }
+.strip { display: flex; gap: 4px; }
+.strip .sq { width: 14px; height: 14px; }
+.strip .sq.empty { border: 1px solid var(--line); }
+.end-actions { display: flex; gap: 22px; }
+.end-actions button.link { font-size: 15px; }
+
+/* ---- debug panel (play-testing only) ---- */
+.muted { color: var(--ink-dim); }
+.small { font-size: 13px; }
+.debug { margin-top: 40px; border-top: 1px solid var(--line); padding-top: 14px; font-size: 13px; color: var(--ink-dim); }
+.debug h3 { margin: 0 0 8px; font-size: 13px; letter-spacing: 0.12em; }
+.debug h4 { margin: 18px 0 6px; display: flex; gap: 12px; align-items: center; font-size: 13px; letter-spacing: 0.12em; }
+.debug b { color: var(--ink); }
+.debug input, .debug select { font: inherit; letter-spacing: inherit; text-transform: uppercase; color: var(--ink);
+  background: var(--bg); border: none; border-bottom: 1px solid var(--line-strong); border-radius: 0; padding: 2px 0; }
+.debug input[type="checkbox"] { accent-color: var(--ink-dim); }
+.dbg-grid { display: flex; gap: 24px; flex-wrap: wrap; justify-content: space-between; }
+.dbg-controls { display: flex; gap: 14px; flex-wrap: wrap; align-items: center; }
+.dbg-controls select { max-width: 280px; }
+.dbg-table { border-collapse: collapse; width: 100%; }
+.dbg-table th, .dbg-table td { padding: 3px 8px; border-bottom: 1px solid var(--line-soft); text-align: left; }
+.dbg-table th { position: sticky; top: 0; background: var(--bg); color: var(--ink-dim); }
+.dbg-table td { color: var(--ink); }
+.dbg-row { max-height: 360px; overflow-y: auto; }

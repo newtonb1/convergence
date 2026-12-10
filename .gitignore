@@ -1,0 +1,15 @@
+node_modules/
+dist/
+prep/raw/
+prep/cache/
+.env*
+.Rhistory
+.RData
+.Rproj.user/
+# raw Neale downloads
+*.tsv.gz
+*.bgz
+# local design references (briefs, mockups, screenshots)
+*brief for Claude Code.md
+*mockup*.html
+Screenshot*.png

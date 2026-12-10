@@ -1,0 +1,520 @@
+family_id,codes,ukb_description,display_name,synonyms,domain,familiar,answerable,include
+0,100001_irnt,Food weight,Food weight,"",Diet & lifestyle,FALSE,FALSE,TRUE
+1,100002_irnt,Energy,Energy,"",Diet & lifestyle,FALSE,FALSE,TRUE
+2,100010,Portion size,Portion size,"",Diet & lifestyle,FALSE,FALSE,TRUE
+3,100011_irnt;100017_irnt,Iron,Iron,"",Diet & lifestyle,FALSE,FALSE,TRUE
+4,100016_irnt,Potassium,Potassium,"",Diet & lifestyle,FALSE,FALSE,TRUE
+5,1011,Frequency of light DIY in last 4 weeks,Frequency of light DIY in last 4 weeks,"",Diet & lifestyle,FALSE,FALSE,TRUE
+6,102_irnt;4194_irnt,"Pulse rate, automated reading",Pulse rate,heart rate|pulse,Heart & blood pressure,TRUE,TRUE,TRUE
+7,1021,Duration of light DIY,Duration of light DIY,"",Diet & lifestyle,FALSE,FALSE,TRUE
+8,1031,Frequency of friend/family visits,Frequency of friend/family visits,"",Diet & lifestyle,FALSE,FALSE,TRUE
+9,1050,Time spend outdoors in summer,Time spend outdoors in summer,"",Diet & lifestyle,FALSE,TRUE,TRUE
+10,1060,Time spent outdoors in winter,Time spent outdoors in winter,"",Diet & lifestyle,FALSE,TRUE,TRUE
+11,1070,Time spent watching television (TV),TV watching,television|TV|screen time|sedentary,Diet & lifestyle,TRUE,TRUE,TRUE
+12,1080,Time spent using computer,Time spent using computer,"",Diet & lifestyle,FALSE,TRUE,TRUE
+13,1090,Time spent driving,Time spent driving,"",Diet & lifestyle,FALSE,TRUE,TRUE
+14,1100,Drive faster than motorway speed limit,Drive faster than motorway speed limit,"",Diet & lifestyle,FALSE,TRUE,TRUE
+15,110001;20077,"Invitation to complete online 24-hour recall dietary questionnaire, acceptance","Invitation to complete online 24-hour recall dietary questionnaire, acceptance","",Diet & lifestyle,FALSE,TRUE,TRUE
+16,1110,Length of mobile phone use,Length of mobile phone use,"",Diet & lifestyle,FALSE,FALSE,TRUE
+17,1120,Weekly usage of mobile phone in last 3 months,Weekly usage of mobile phone in last 3 months,"",Diet & lifestyle,FALSE,FALSE,TRUE
+18,1130,Hands-free device/speakerphone use with mobile phone in last 3 month,Hands-free device/speakerphone use with mobile phone in last 3 month,"",Diet & lifestyle,FALSE,FALSE,TRUE
+19,1140,Difference in mobile phone use compared to two years previously,Difference in mobile phone use compared to two years previously,"",Diet & lifestyle,FALSE,FALSE,TRUE
+20,1150_1,Usual side of head for mobile phone use: Left,Usual side of head for mobile phone use: Left,"",Diet & lifestyle,FALSE,FALSE,TRUE
+21,1150_2,Usual side of head for mobile phone use: Right,Usual side of head for mobile phone use: Right,"",Diet & lifestyle,FALSE,FALSE,TRUE
+22,1150_3,Usual side of head for mobile phone use: Equally left and right,Usual side of head for mobile phone use: Equally left and right,"",Diet & lifestyle,FALSE,FALSE,TRUE
+23,1160,Sleep duration,Sleep duration,hours of sleep|sleep length,Sleep & energy,TRUE,TRUE,TRUE
+24,1170,Getting up in morning,Getting up in morning,"",Sleep & energy,FALSE,TRUE,TRUE
+25,1180,Morning/evening person (chronotype),Chronotype (morning/evening person),night owl|morning lark|circadian,Sleep & energy,TRUE,TRUE,TRUE
+26,1190,Nap during day,Daytime napping,nap|siesta,Sleep & energy,TRUE,TRUE,TRUE
+27,1200,Sleeplessness / insomnia,Insomnia,sleeplessness|trouble sleeping,Sleep & energy,TRUE,TRUE,TRUE
+28,1210,Snoring,Snoring,snore,Sleep & energy,TRUE,TRUE,TRUE
+29,1220,Daytime dozing / sleeping (narcolepsy),Daytime sleepiness,dozing|narcolepsy|sleepy,Sleep & energy,TRUE,TRUE,TRUE
+30,20116_2;1239,Smoking status: Current,Current smoker,smoking|smoker|cigarettes,Diet & lifestyle,TRUE,TRUE,TRUE
+31,20116_0;1249;22506_114,Smoking status: Never,Smoking status: Never,"",Diet & lifestyle,FALSE,TRUE,TRUE
+32,1259,Smoking/smokers in household,Smoking/smokers in household,"",Diet & lifestyle,FALSE,FALSE,TRUE
+33,1269,Exposure to tobacco smoke at home,Exposure to tobacco smoke at home,"",Diet & lifestyle,FALSE,FALSE,TRUE
+34,1279,Exposure to tobacco smoke outside home,Exposure to tobacco smoke outside home,"",Diet & lifestyle,FALSE,TRUE,TRUE
+35,1289,Cooked vegetable intake,Cooked vegetable intake,"",Diet & lifestyle,FALSE,TRUE,TRUE
+36,129_irnt,Place of birth in UK - north co-ordinate,Place of birth in UK - north co-ordinate,"",UNASSIGNED,FALSE,FALSE,FALSE
+37,1299,Salad / raw vegetable intake,Salad / raw vegetable intake,"",Diet & lifestyle,FALSE,TRUE,TRUE
+38,1309,Fresh fruit intake,Fruit intake,fruit,Diet & lifestyle,TRUE,TRUE,TRUE
+39,1319,Dried fruit intake,Dried fruit intake,"",Diet & lifestyle,FALSE,TRUE,TRUE
+40,1329,Oily fish intake,Oily fish intake,"",Diet & lifestyle,FALSE,FALSE,TRUE
+41,1339,Non-oily fish intake,Non-oily fish intake,"",Diet & lifestyle,FALSE,FALSE,TRUE
+42,II_NEOPLASM;134,Neoplasms,Neoplasms,"",Pain & general health,FALSE,FALSE,TRUE
+43,1349,Processed meat intake,Processed meat intake,bacon|sausages|ham|processed meat,Diet & lifestyle,TRUE,TRUE,TRUE
+44,135,Number of self-reported non-cancer illnesses,Number of self-reported non-cancer illnesses,"",Pain & general health,FALSE,TRUE,TRUE
+45,1359,Poultry intake,Poultry intake,"",Diet & lifestyle,FALSE,FALSE,TRUE
+46,136,"Number of operations, self-reported","Number of operations, self-reported","",Pain & general health,FALSE,TRUE,TRUE
+47,1369,Beef intake,Beef intake,"",Diet & lifestyle,FALSE,FALSE,TRUE
+48,137,Number of treatments/medications taken,Number of treatments/medications taken,"",Pain & general health,FALSE,TRUE,TRUE
+49,1379,Lamb/mutton intake,Lamb/mutton intake,"",Diet & lifestyle,FALSE,FALSE,TRUE
+50,1389,Pork intake,Pork intake,"",Diet & lifestyle,FALSE,FALSE,TRUE
+51,1408,Cheese intake,Cheese intake,cheese|dairy,Diet & lifestyle,TRUE,TRUE,TRUE
+52,1418_1,Milk type used: Full cream,Milk type used: Full cream,"",Diet & lifestyle,FALSE,FALSE,TRUE
+53,1418_2,Milk type used: Semi-skimmed,Milk type used: Semi-skimmed,"",Diet & lifestyle,FALSE,TRUE,TRUE
+54,1418_3,Milk type used: Skimmed,Milk type used: Skimmed,"",Diet & lifestyle,FALSE,TRUE,TRUE
+55,1418_4,Milk type used: Soya,Milk type used: Soya,"",Diet & lifestyle,FALSE,FALSE,TRUE
+56,1418_6,Milk type used: Never/rarely have milk,Milk type used: Never/rarely have milk,"",Diet & lifestyle,FALSE,FALSE,TRUE
+57,1428_0,Spread type: Never/rarely use spread,Spread type: Never/rarely use spread,"",Diet & lifestyle,FALSE,TRUE,TRUE
+58,1428_1,Spread type: Butter/spreadable butter,Spread type: Butter/spreadable butter,"",Diet & lifestyle,FALSE,TRUE,TRUE
+59,1428_3,Spread type: Other type of spread/margarine,Spread type: Other type of spread/margarine,"",Diet & lifestyle,FALSE,TRUE,TRUE
+60,1438_irnt,Bread intake,Bread intake,"",Diet & lifestyle,FALSE,TRUE,TRUE
+61,1448_1,Bread type: White,Bread type: White,"",Diet & lifestyle,FALSE,TRUE,TRUE
+62,1448_3,Bread type: Wholemeal or wholegrain,Bread type: Wholemeal or wholegrain,"",Diet & lifestyle,FALSE,TRUE,TRUE
+63,1458,Cereal intake,Cereal intake,"",Diet & lifestyle,FALSE,TRUE,TRUE
+64,1468_3,"Cereal type: Oat cereal (e.g. Ready Brek, porridge)","Cereal type: Oat cereal (e.g. Ready Brek, porridge)","",Diet & lifestyle,FALSE,FALSE,TRUE
+65,1468_4,Cereal type: Muesli,Cereal type: Muesli,"",Diet & lifestyle,FALSE,TRUE,TRUE
+66,1468_5,"Cereal type: Other (e.g. Cornflakes, Frosties)","Cereal type: Other (e.g. Cornflakes, Frosties)","",Diet & lifestyle,FALSE,TRUE,TRUE
+67,1478,Salt added to food,Salt added to food,salt|sodium,Diet & lifestyle,TRUE,TRUE,TRUE
+68,1488_irnt,Tea intake,Tea intake,tea|caffeine,Diet & lifestyle,TRUE,TRUE,TRUE
+69,1498,Coffee intake,Coffee intake,coffee|caffeine,Diet & lifestyle,TRUE,TRUE,TRUE
+70,1508_1,Coffee type: Decaffeinated coffee (any type),Coffee type: Decaffeinated coffee (any type),"",Diet & lifestyle,FALSE,FALSE,TRUE
+71,1508_2,Coffee type: Instant coffee,Coffee type: Instant coffee,"",Diet & lifestyle,FALSE,TRUE,TRUE
+72,1508_3,"Coffee type: Ground coffee (include espresso, filter etc)","Coffee type: Ground coffee (include espresso, filter etc)","",Diet & lifestyle,FALSE,TRUE,TRUE
+73,1518,Hot drink temperature,Hot drink temperature,"",Diet & lifestyle,FALSE,TRUE,TRUE
+74,1528,Water intake,Water intake,"",Diet & lifestyle,FALSE,TRUE,TRUE
+75,1538_0,Major dietary changes in the last 5 years: No,Major dietary changes in the last 5 years: No,"",Diet & lifestyle,FALSE,TRUE,TRUE
+76,1538_1,"Major dietary changes in the last 5 years: Yes, because of illness","Major dietary changes in the last 5 years: Yes, because of illness","",Diet & lifestyle,FALSE,TRUE,TRUE
+77,1538_2,"Major dietary changes in the last 5 years: Yes, because of other reasons","Major dietary changes in the last 5 years: Yes, because of other reasons","",Diet & lifestyle,FALSE,TRUE,TRUE
+78,1548,Variation in diet,Variation in diet,"",Diet & lifestyle,FALSE,TRUE,TRUE
+79,1558,Alcohol intake frequency.,Alcohol intake frequency,drinking|alcohol|booze,Diet & lifestyle,TRUE,TRUE,TRUE
+80,1568,Average weekly red wine intake,Average weekly red wine intake,"",Diet & lifestyle,FALSE,TRUE,TRUE
+81,1578,Average weekly champagne plus white wine intake,Average weekly champagne plus white wine intake,"",Diet & lifestyle,FALSE,TRUE,TRUE
+82,1588,Average weekly beer plus cider intake,Average weekly beer plus cider intake,"",Diet & lifestyle,FALSE,TRUE,TRUE
+83,1598,Average weekly spirits intake,Average weekly spirits intake,"",Diet & lifestyle,FALSE,TRUE,TRUE
+84,1618,Alcohol usually taken with meals,Alcohol usually taken with meals,"",Diet & lifestyle,FALSE,TRUE,TRUE
+85,1628,Alcohol intake versus 10 years previously,Alcohol intake versus 10 years previously,"",Diet & lifestyle,FALSE,TRUE,TRUE
+86,1677,Breastfed as a baby,Breastfed as a baby,"",Pain & general health,FALSE,FALSE,TRUE
+87,1687,Comparative body size at age 10,Body size at age 10,childhood body size|childhood obesity,Body size,TRUE,TRUE,TRUE
+88,1697,Comparative height size at age 10,Comparative height size at age 10,"",Body size,FALSE,TRUE,TRUE
+89,1757,Facial ageing,Facial ageing (looks older),aging|ageing|looks old|wrinkles|skin,Pigmentation & hair,TRUE,TRUE,TRUE
+90,1787,Maternal smoking around birth,Maternal smoking around birth,"",Diet & lifestyle,FALSE,TRUE,TRUE
+91,1807_irnt,Father's age at death,Father's age at death,"",Pain & general health,FALSE,TRUE,TRUE
+92,1873;1883,Number of full brothers,Number of full brothers,"",UNASSIGNED,FALSE,FALSE,FALSE
+93,189_irnt,Townsend deprivation index at recruitment,Neighbourhood deprivation,deprivation|poverty|Townsend,Cognition & education,TRUE,TRUE,TRUE
+94,1920,Mood swings,Mood swings,moodiness,Mood & personality,TRUE,TRUE,TRUE
+95,1930,Miserableness,Miserableness,misery|unhappy,Mood & personality,TRUE,TRUE,TRUE
+96,1940,Irritability,Irritability,irritable|grumpy,Mood & personality,TRUE,TRUE,TRUE
+97,1950,Sensitivity / hurt feelings,Sensitivity / hurt feelings,"",Mood & personality,FALSE,TRUE,TRUE
+98,1960,Fed-up feelings,Fed-up feelings,"",Mood & personality,FALSE,TRUE,TRUE
+99,1970,Nervous feelings,Nervous feelings,"",Mood & personality,FALSE,TRUE,TRUE
+100,1980,Worrier / anxious feelings,Worrier / anxious,anxiety|worry,Mood & personality,TRUE,TRUE,TRUE
+101,1990,Tense / 'highly strung',Tense / highly strung,stress|nervous,Mood & personality,TRUE,TRUE,TRUE
+102,2000,Worry too long after embarrassment,Worry too long after embarrassment,"",Mood & personality,FALSE,TRUE,TRUE
+103,20002_1065;6150_4;20003_1141194794;20003_1140866738;20003_1140860696,"Non-cancer illness code, self-reported: hypertension",Hypertension,high blood pressure|blood pressure,Heart & blood pressure,TRUE,TRUE,TRUE
+104,I9_IHD;20002_1074;6150_2;I9_CORATHER;I25,"Ischaemic heart disease, wide definition",Ischaemic heart disease,coronary artery disease|CAD|CHD|ischemic heart disease,Heart & blood pressure,TRUE,TRUE,TRUE
+105,20002_1075;6150_1,"Non-cancer illness code, self-reported: heart attack/myocardial infarction",Heart attack,myocardial infarction|MI,Heart & blood pressure,TRUE,TRUE,TRUE
+106,6152_5;20002_1094,"Blood clot, DVT, bronchitis, emphysema, asthma, rhinitis, eczema, allergy diagnosed by doctor: Blood clot in the leg (DVT)",Blood clot in the leg (DVT),"",Heart & blood pressure,FALSE,FALSE,TRUE
+107,20002_1111;6152_8;20003_1140861998;22127,"Non-cancer illness code, self-reported: asthma",Asthma,wheezing illness|inhaler,Immune & allergy,TRUE,TRUE,TRUE
+108,6154_5;20003_1140865634;20002_1474;20003_1140864752;20002_1138,"Medication for pain relief, constipation, heartburn: Omeprazole (e.g. Zanprol)",Takes Omeprazole (e.g. Zanprol),"",Pain & general health,FALSE,TRUE,TRUE
+109,2443;20002_1220;20003_1140884600,Diabetes diagnosed by doctor,Diabetes,type 2 diabetes|T2D|blood sugar,Lipids & metabolism,TRUE,TRUE,TRUE
+110,20002_1226;20003_1141191044,"Non-cancer illness code, self-reported: hypothyroidism/myxoedema",Underactive thyroid (hypothyroidism),thyroid|hypothyroidism|myxoedema,Immune & allergy,TRUE,TRUE,TRUE
+111,20002_1265,"Non-cancer illness code, self-reported: migraine",Migraine,headache,Pain & general health,TRUE,TRUE,TRUE
+112,20002_1286,"Non-cancer illness code, self-reported: depression",Depression,MDD|major depressive disorder|low mood,Mood & personality,TRUE,TRUE,TRUE
+113,20002_1309,"Non-cancer illness code, self-reported: osteoporosis",Osteoporosis,"",Pain & general health,FALSE,FALSE,TRUE
+114,6152_9;22126;20002_1387,"Blood clot, DVT, bronchitis, emphysema, asthma, rhinitis, eczema, allergy diagnosed by doctor: Hayfever, allergic rhinitis or eczema","Hay fever, rhinitis or eczema",hayfever|allergy|allergic rhinitis|eczema|atopy,Immune & allergy,TRUE,TRUE,TRUE
+115,20002_1465,"Non-cancer illness code, self-reported: osteoarthritis",Osteoarthritis,arthritis|joint pain|OA,Pain & general health,TRUE,TRUE,TRUE
+116,20003_1140861958;20002_1473;20003_1141146234,Treatment/medication code: simvastatin,Takes a statin (simvastatin),statin|simvastatin|cholesterol medication,Lipids & metabolism,TRUE,TRUE,TRUE
+117,20003_1140879802;20003_1140860806,Treatment/medication code: amlodipine,Takes amlodipine,"",Heart & blood pressure,FALSE,TRUE,TRUE
+118,20003_1140868226;6154_1,Treatment/medication code: aspirin,Takes aspirin,"",Heart & blood pressure,FALSE,TRUE,TRUE
+119,6154_2;20003_1140871310,"Medication for pain relief, constipation, heartburn: Ibuprofen (e.g. Nurofen)",Takes Ibuprofen (e.g. Nurofen),"",Pain & general health,FALSE,TRUE,TRUE
+120,20003_1140884488,Treatment/medication code: diclofenac,Takes diclofenac,"",Pain & general health,FALSE,FALSE,TRUE
+121,20003_1140923346,Treatment/medication code: co-codamol,Takes co-codamol,"",Pain & general health,FALSE,FALSE,TRUE
+122,6154_3;20003_2038460150,"Medication for pain relief, constipation, heartburn: Paracetamol",Takes Paracetamol,"",Pain & general health,FALSE,TRUE,TRUE
+123,20015_irnt,Sitting height,Sitting height,"",Body size,FALSE,TRUE,TRUE
+124,20016_irnt,Fluid intelligence score,Fluid intelligence,IQ|intelligence|reasoning|cognitive ability,Cognition & education,TRUE,TRUE,TRUE
+125,4291;20018,Number of attempts,Number of attempts,"",Cognition & education,FALSE,FALSE,TRUE
+126,20022_irnt,Birth weight,Birth weight,baby weight|weight at birth,Body size,TRUE,TRUE,TRUE
+127,404_irnt;20023_irnt,Duration to first press of snap-button in each round,Duration to first press of snap-button in each round,"",Cognition & education,FALSE,TRUE,TRUE
+128,22704_irnt;20075_irnt,Home location - north co-ordinate (rounded),Home location - north co-ordinate (rounded),"",UNASSIGNED,FALSE,TRUE,FALSE
+129,2010,Suffer from 'nerves',Suffer from 'nerves',"",Mood & personality,FALSE,TRUE,TRUE
+130,20107_1,Illnesses of father: Heart disease,Father had Heart disease,"",Heart & blood pressure,FALSE,TRUE,TRUE
+131,20110_100;20107_100,Illnesses of mother: None of the above (group 1),Mother had None of the above (group 1),"",Pain & general health,FALSE,TRUE,TRUE
+132,20107_101,Illnesses of father: None of the above (group 2),Father had None of the above (group 2),"",Pain & general health,FALSE,FALSE,TRUE
+133,20107_13,Illnesses of father: Prostate cancer,Father had Prostate cancer,"",Pain & general health,FALSE,FALSE,TRUE
+134,20107_3,Illnesses of father: Lung cancer,Father had Lung cancer,"",Pain & general health,FALSE,FALSE,TRUE
+135,20107_6,Illnesses of father: Chronic bronchitis/emphysema,Father had Chronic bronchitis/emphysema,"",Lung function,FALSE,FALSE,TRUE
+136,20110_8;20107_8,Illnesses of mother: High blood pressure,Mother had High blood pressure,"",Heart & blood pressure,FALSE,TRUE,TRUE
+137,20107_9,Illnesses of father: Diabetes,Father had Diabetes,"",Lipids & metabolism,FALSE,TRUE,TRUE
+138,20110_1,Illnesses of mother: Heart disease,Mother had Heart disease,"",Heart & blood pressure,FALSE,FALSE,TRUE
+139,20110_6,Illnesses of mother: Chronic bronchitis/emphysema,Mother had Chronic bronchitis/emphysema,"",Lung function,FALSE,FALSE,TRUE
+140,20110_9,Illnesses of mother: Diabetes,Mother had Diabetes,"",Lipids & metabolism,FALSE,TRUE,TRUE
+141,20111_1,Illnesses of siblings: Heart disease,Siblings had Heart disease,"",Heart & blood pressure,FALSE,TRUE,TRUE
+142,20111_100,Illnesses of siblings: None of the above (group 1),Siblings had None of the above (group 1),"",Pain & general health,FALSE,TRUE,TRUE
+143,20111_12,Illnesses of siblings: Severe depression,Siblings had Severe depression,"",Mood & personality,FALSE,FALSE,TRUE
+144,20111_8,Illnesses of siblings: High blood pressure,Siblings had High blood pressure,"",Heart & blood pressure,FALSE,TRUE,TRUE
+145,20111_9,Illnesses of siblings: Diabetes,Siblings had Diabetes,"",Lipids & metabolism,FALSE,TRUE,TRUE
+146,20116_1;22506_113,Smoking status: Previous,Smoking status: Previous,"",Diet & lifestyle,FALSE,TRUE,TRUE
+147,20117_0,Alcohol drinker status: Never,Alcohol drinker status: Never,"",Diet & lifestyle,FALSE,FALSE,TRUE
+148,20117_1,Alcohol drinker status: Previous,Alcohol drinker status: Previous,"",Diet & lifestyle,FALSE,FALSE,TRUE
+149,20117_2,Alcohol drinker status: Current,Alcohol drinker status: Current,"",Diet & lifestyle,FALSE,TRUE,TRUE
+150,20118_11,Home area population density - urban or rural: Scotland - Large Urban Area,Home area population density - urban or rural: Scotland - Large Urban Area,"",UNASSIGNED,FALSE,FALSE,FALSE
+151,20126_0,Bipolar and major depression status: No Bipolar or Depression,Bipolar and major depression status: No Bipolar or Depression,"",Mood & personality,FALSE,FALSE,TRUE
+152,20127_irnt,Neuroticism score,Neuroticism score,neurotic|personality|emotional instability,Mood & personality,TRUE,TRUE,TRUE
+153,20128,Number of fluid intelligence questions attempted within time limit,Number of fluid intelligence questions attempted within time limit,"",Cognition & education,FALSE,TRUE,TRUE
+154,3063_irnt;20150_irnt,Forced expiratory volume in 1-second (FEV1),FEV1 (forced expiratory volume),lung function|breathing|spirometry,Lung function,TRUE,TRUE,TRUE
+155,3062_irnt;20151_irnt,Forced vital capacity (FVC),FVC (forced vital capacity),lung capacity|lung function|spirometry,Lung function,TRUE,TRUE,TRUE
+156,20152,Reproduciblity of spirometry measurement using ERS/ATS criteria,Reproduciblity of spirometry measurement using ERS/ATS criteria,"",Lung function,FALSE,FALSE,TRUE
+157,50_irnt;20153_irnt,Standing height,Height,tall|stature|standing height,Body size,TRUE,TRUE,TRUE
+158,20154_irnt,"Forced expiratory volume in 1-second (FEV1), predicted percentage","Forced expiratory volume in 1-second (FEV1), predicted percentage","",Lung function,FALSE,TRUE,TRUE
+159,20160,Ever smoked,Ever smoked,smoking|smoker|cigarettes|tobacco,Diet & lifestyle,TRUE,TRUE,TRUE
+160,2020,"Loneliness, isolation",Loneliness,lonely|isolation|social isolation,Mood & personality,TRUE,TRUE,TRUE
+161,2030,Guilty feelings,Guilty feelings,"",Mood & personality,FALSE,TRUE,TRUE
+162,2040,Risk taking,Risk taking,risk tolerance|thrill seeking,Mood & personality,TRUE,TRUE,TRUE
+163,20416;20403,Frequency of consuming six or more units of alcohol,Frequency of consuming six or more units of alcohol,"",Diet & lifestyle,FALSE,FALSE,TRUE
+164,20414,Frequency of drinking alcohol,Frequency of drinking alcohol,"",Diet & lifestyle,FALSE,FALSE,TRUE
+165,20421,"Ever felt worried, tense, or anxious for most of a month or longer","Ever felt worried, tense, or anxious for most of a month or longer","",Mood & personality,FALSE,TRUE,TRUE
+166,20425;20550_1,Ever worried more than most people would in similar situation,Ever worried more than most people would in similar situation,"",Mood & personality,FALSE,FALSE,TRUE
+167,20441,Ever had prolonged loss of interest in normal activities,Ever had prolonged loss of interest in normal activities,"",Mood & personality,FALSE,TRUE,TRUE
+168,20446;20500,Ever had prolonged feelings of sadness or depression,Ever had prolonged feelings of sadness or depression,"",Mood & personality,FALSE,TRUE,TRUE
+169,20453,Ever taken cannabis,Cannabis use,marijuana|weed|cannabis,Diet & lifestyle,TRUE,TRUE,TRUE
+170,4526;20458,Happiness,Happiness,happy|wellbeing|well-being,Mood & personality,TRUE,TRUE,TRUE
+171,20459,General happiness with own health,General happiness with own health,"",Mood & personality,FALSE,TRUE,TRUE
+172,20460,Belief that own life is meaningful,Belief that own life is meaningful,"",Mood & personality,FALSE,TRUE,TRUE
+173,20479;20485,Ever thought that life not worth living,Ever thought that life not worth living,"",Mood & personality,FALSE,TRUE,TRUE
+174,20487,Felt hated by family member as a child,Felt hated by family member as a child,"",Mood & personality,FALSE,TRUE,TRUE
+175,20488,Physically abused by family as a child,Physically abused by family as a child,"",Mood & personality,FALSE,TRUE,TRUE
+176,20489,Felt loved as a child,Felt loved as a child,"",Mood & personality,FALSE,TRUE,TRUE
+177,20491,Someone to take to doctor when needed as a child,Someone to take to doctor when needed as a child,"",Mood & personality,FALSE,FALSE,TRUE
+178,20495,Avoided activities or situations because of previous stressful experience in past month,Avoided activities or situations because of previous stressful experience in past month,"",Mood & personality,FALSE,FALSE,TRUE
+179,20497,Repeated disturbing thoughts of stressful experience in past month,Repeated disturbing thoughts of stressful experience in past month,"",Mood & personality,FALSE,FALSE,TRUE
+180,20498,Felt very upset when reminded of stressful experience in past month,Felt very upset when reminded of stressful experience in past month,"",Mood & personality,FALSE,TRUE,TRUE
+181,20499;20547_1,Ever sought or received professional help for mental distress,Ever sought or received professional help for mental distress,"",Mood & personality,FALSE,TRUE,TRUE
+182,2060;2050,Frequency of unenthusiasm / disinterest in last 2 weeks,Frequency of unenthusiasm / disinterest in last 2 weeks,"",Mood & personality,FALSE,TRUE,TRUE
+183,20502,Ever had period extreme irritability,Ever had period extreme irritability,"",Mood & personality,FALSE,TRUE,TRUE
+184,20505,Recent easy annoyance or irritability,Recent easy annoyance or irritability,"",Mood & personality,FALSE,FALSE,TRUE
+185,20509;20520,Recent inability to stop or control worrying,Recent inability to stop or control worrying,"",Mood & personality,FALSE,FALSE,TRUE
+186,20510,Recent feelings of depression,Recent feelings of depression,"",Mood & personality,FALSE,FALSE,TRUE
+187,20511,Recent poor appetite or overeating,Recent poor appetite or overeating,"",Mood & personality,FALSE,FALSE,TRUE
+188,20512,Recent feelings of foreboding,Recent feelings of foreboding,"",Mood & personality,FALSE,FALSE,TRUE
+189,20514,Recent lack of interest or pleasure in doing things,Recent lack of interest or pleasure in doing things,"",Mood & personality,FALSE,FALSE,TRUE
+190,20517,"Trouble falling or staying asleep, or sleeping too much","Trouble falling or staying asleep, or sleeping too much","",Sleep & energy,FALSE,TRUE,TRUE
+191,20518,Recent changes in speed/amount of moving or speaking,Recent changes in speed/amount of moving or speaking,"",Mood & personality,FALSE,FALSE,TRUE
+192,2080;20519,Frequency of tiredness / lethargy in last 2 weeks,Tiredness / lethargy,fatigue|tired|energy,Sleep & energy,TRUE,TRUE,TRUE
+193,20521,Belittlement by partner or ex-partner as an adult,Belittlement by partner or ex-partner as an adult,"",Mood & personality,FALSE,FALSE,TRUE
+194,20522,Been in a confiding relationship as an adult,Been in a confiding relationship as an adult,"",Mood & personality,FALSE,FALSE,TRUE
+195,20523,Physical violence by partner or ex-partner as an adult,Physical violence by partner or ex-partner as an adult,"",Mood & personality,FALSE,FALSE,TRUE
+196,20529,Victim of physically violent crime,Victim of physically violent crime,"",Mood & personality,FALSE,FALSE,TRUE
+197,20531,Victim of sexual assault,Victim of sexual assault,"",Mood & personality,FALSE,FALSE,TRUE
+198,20536_0,Weight change during worst episode of depression: Stayed about the same or was on a diet,Weight change during worst episode of depression: Stayed about the same or was on a diet,"",Mood & personality,FALSE,FALSE,TRUE
+199,2090;20546_3;20544_11,"Seen doctor (GP) for nerves, anxiety, tension or depression","Seen doctor (GP) for nerves, anxiety, tension or depression","",Mood & personality,FALSE,TRUE,TRUE
+200,20544_15,"Mental health problems ever diagnosed by a professional: Anxiety, nerves or generalized anxiety disorder","Mental health problems ever diagnosed by a professional: Anxiety, nerves or generalized anxiety disorder","",Mood & personality,FALSE,FALSE,TRUE
+201,20548_1,Manifestations of mania or irritability: I was more talkative than usual,Manifestations of mania or irritability: I was more talkative than usual,"",Mood & personality,FALSE,FALSE,TRUE
+202,20548_2,Manifestations of mania or irritability: I was more restless than usual,Manifestations of mania or irritability: I was more restless than usual,"",Mood & personality,FALSE,FALSE,TRUE
+203,2070,Frequency of tenseness / restlessness in last 2 weeks,Frequency of tenseness / restlessness in last 2 weeks,"",Mood & personality,FALSE,TRUE,TRUE
+204,2100,"Seen a psychiatrist for nerves, anxiety, tension or depression","Seen a psychiatrist for nerves, anxiety, tension or depression","",Mood & personality,FALSE,TRUE,TRUE
+205,23104_irnt;21001_irnt,Body mass index (BMI),Body mass index (BMI),BMI|obesity|overweight,Body size,TRUE,TRUE,TRUE
+206,23098_irnt;21002_irnt,Weight,Body weight,weight|mass,Body size,TRUE,TRUE,TRUE
+207,21021_irnt,Pulse wave Arterial Stiffness index,Pulse wave Arterial Stiffness index,"",Heart & blood pressure,FALSE,FALSE,TRUE
+208,2110,Able to confide,Able to confide,"",Mood & personality,FALSE,FALSE,TRUE
+209,2129,Answered sexual history questions,Answered sexual history questions,"",Diet & lifestyle,FALSE,TRUE,TRUE
+210,2139_irnt,Age first had sexual intercourse,Age at first sex,first sex|sexual debut,Diet & lifestyle,TRUE,TRUE,TRUE
+211,2149,Lifetime number of sexual partners,Number of sexual partners,sexual partners|promiscuity,Diet & lifestyle,TRUE,TRUE,TRUE
+212,2159,Ever had same-sex intercourse,Ever had same-sex intercourse,"",Diet & lifestyle,FALSE,FALSE,TRUE
+213,2178,Overall health rating,Self-rated health,general health|health rating,Pain & general health,TRUE,TRUE,TRUE
+214,2188,"Long-standing illness, disability or infirmity",Long-standing illness,chronic illness|disability,Pain & general health,TRUE,TRUE,TRUE
+215,2207,Wears glasses or contact lenses,Wears glasses,glasses|spectacles|contact lenses|eyesight,Pain & general health,TRUE,TRUE,TRUE
+216,2217_irnt,Age started wearing glasses or contact lenses,Age started wearing glasses or contact lenses,"",Pain & general health,FALSE,TRUE,TRUE
+217,2227,Other eye problems,Other eye problems,"",Pain & general health,FALSE,FALSE,TRUE
+218,2237,Plays computer games,Plays computer games,"",Diet & lifestyle,FALSE,TRUE,TRUE
+219,2247_0,Hearing difficulty/problems: No,Hearing difficulty/problems: No,"",Pain & general health,FALSE,TRUE,TRUE
+220,2247_1,Hearing difficulty/problems: Yes,Hearing difficulty,deafness|hearing loss,Pain & general health,TRUE,TRUE,TRUE
+221,6138_2;22501_irnt;5556,Qualifications: A levels/AS levels or equivalent,Qualification: A levels/AS levels or equivalent,"",Cognition & education,FALSE,TRUE,TRUE
+222,22502,Cough on most days,Cough on most days,"",Lung function,FALSE,FALSE,TRUE
+223,22504,Bring up phlegm/sputum/mucus on most days,Bring up phlegm/sputum/mucus on most days,"",Lung function,FALSE,FALSE,TRUE
+224,2257,Hearing difficulty/problems with background noise,Hearing difficulty/problems with background noise,"",Pain & general health,FALSE,TRUE,TRUE
+225,22601_23143401;22617_2314,Job coding: secondary school teacher or teaching professional (including head teacher),Job coding: secondary school teacher or teaching professional (including head teacher),"",Cognition & education,FALSE,FALSE,TRUE
+226,22606_2;22609_2,Workplace very noisy: Often,Workplace very noisy: Often,"",Cognition & education,FALSE,FALSE,TRUE
+227,22607_0,Workplace very cold: Rarely/never,Workplace very cold: Rarely/never,"",Cognition & education,FALSE,FALSE,TRUE
+228,22607_1,Workplace very cold: Sometimes,Workplace very cold: Sometimes,"",Cognition & education,FALSE,FALSE,TRUE
+229,22608_2,Workplace very hot: Often,Workplace very hot: Often,"",Cognition & education,FALSE,FALSE,TRUE
+230,6138_5;22610_1,Qualifications: NVQ or HND or HNC or equivalent,Qualification: NVQ or HND or HNC or equivalent,"",Cognition & education,FALSE,TRUE,TRUE
+231,2267,Use of sun/uv protection,Sun protection use,sunscreen|sunblock|uv|sun cream,Pigmentation & hair,TRUE,TRUE,TRUE
+232,2277,Frequency of solarium/sunlamp use,Sunbed use,solarium|sunbed|tanning bed|sunlamp,Pigmentation & hair,TRUE,TRUE,TRUE
+233,2296,Falls in the last year,Falls in the last year,"",Pain & general health,FALSE,TRUE,TRUE
+234,2306,Weight change compared with 1 year ago,Weight change compared with 1 year ago,"",Body size,FALSE,FALSE,TRUE
+235,23099_irnt;23123_irnt;23127_irnt;23119_irnt,Body fat percentage,Body fat percentage,body fat|adiposity|fat,Body size,TRUE,TRUE,TRUE
+236,23116_irnt;23112_irnt;23128_irnt;23100_irnt;23124_irnt;23120_irnt,Leg fat mass (left),Leg fat mass (left),"",Body size,FALSE,TRUE,TRUE
+237,23122_irnt;23121_irnt;23125_irnt;23126_irnt;23101_irnt;23105_irnt;23102_irnt;23129_irnt;23130_irnt,Arm predicted mass (right),Arm predicted mass (right),"",Body size,FALSE,TRUE,TRUE
+238,23106_irnt,Impedance of whole body,Impedance of whole body,"",Body size,FALSE,TRUE,TRUE
+239,23107_irnt;23108_irnt,Impedance of leg (right),Impedance of leg (right),"",Body size,FALSE,TRUE,TRUE
+240,23109_irnt;23110_irnt,Impedance of arm (right),Impedance of arm (right),"",Body size,FALSE,TRUE,TRUE
+241,23115_irnt;23111_irnt,Leg fat percentage (left),Leg fat percentage (left),"",Body size,FALSE,TRUE,TRUE
+242,23114_irnt;23113_irnt;23118_irnt;23117_irnt,Leg predicted mass (right),Leg predicted mass (right),"",Body size,FALSE,TRUE,TRUE
+243,2316,Wheeze or whistling in the chest in last year,Wheeze,wheezing|whistling chest,Lung function,TRUE,TRUE,TRUE
+244,2335,Chest pain or discomfort,Chest pain or discomfort,"",Pain & general health,FALSE,TRUE,TRUE
+245,2345,Ever had bowel cancer screening,Ever had bowel cancer screening,"",Pain & general health,FALSE,FALSE,TRUE
+246,24004_irnt;24003_irnt,Nitrogen oxides air pollution; 2010,Nitrogen oxides air pollution; 2010,"",UNASSIGNED,FALSE,FALSE,FALSE
+247,24006_irnt,Particulate matter air pollution (pm2.5); 2010,Particulate matter air pollution (pm2.5); 2010,"",UNASSIGNED,FALSE,FALSE,FALSE
+248,24018_irnt;24017_irnt;24016_irnt,Nitrogen dioxide air pollution; 2007,Nitrogen dioxide air pollution; 2007,"",UNASSIGNED,FALSE,FALSE,FALSE
+249,24019_irnt,Particulate matter air pollution (pm10); 2007,Particulate matter air pollution (pm10); 2007,"",UNASSIGNED,FALSE,FALSE,FALSE
+250,2463,Fractured/broken bones in last 5 years,Broken bones,fracture|broken bone,Pain & general health,TRUE,TRUE,TRUE
+251,2473,Other serious medical condition/disability diagnosed by doctor,Other serious medical condition/disability diagnosed by doctor,"",Pain & general health,FALSE,TRUE,TRUE
+252,2492,Taking other prescription medications,Taking other prescription medications,"",Pain & general health,FALSE,TRUE,TRUE
+253,2634,Duration of heavy DIY,Duration of heavy DIY,"",Diet & lifestyle,FALSE,FALSE,TRUE
+254,2644,"Light smokers, at least 100 smokes in lifetime","Light smokers, at least 100 smokes in lifetime","",Diet & lifestyle,FALSE,TRUE,TRUE
+255,2654_4,Non-butter spread type details: Soft (tub) margarine,Non-butter spread type details: Soft (tub) margarine,"",Diet & lifestyle,FALSE,FALSE,TRUE
+256,2654_6,Non-butter spread type details: Olive oil based spread (eg: Bertolli),Non-butter spread type details: Olive oil based spread (eg: Bertolli),"",Diet & lifestyle,FALSE,FALSE,TRUE
+257,2664_3,Reason for reducing amount of alcohol drunk: Health precaution,Reason for reducing amount of alcohol drunk: Health precaution,"",Diet & lifestyle,FALSE,TRUE,TRUE
+258,2664_5,Reason for reducing amount of alcohol drunk: Other reason,Reason for reducing amount of alcohol drunk: Other reason,"",Diet & lifestyle,FALSE,FALSE,TRUE
+259,2754_irnt,Age at first live birth,Age at first live birth,"",Pain & general health,FALSE,TRUE,TRUE
+260,2764_irnt,Age at last live birth,Age at last live birth,"",Pain & general health,FALSE,TRUE,TRUE
+261,2794_irnt,Age started oral contraceptive pill,Age started oral contraceptive pill,"",Pain & general health,FALSE,TRUE,TRUE
+262,2867_irnt,Age started smoking in former smokers,Age started smoking in former smokers,"",Diet & lifestyle,FALSE,TRUE,TRUE
+263,2887,Number of cigarettes previously smoked daily,Number of cigarettes previously smoked daily,"",Diet & lifestyle,FALSE,FALSE,TRUE
+264,2926,Number of unsuccessful stop-smoking attempts,Number of unsuccessful stop-smoking attempts,"",Diet & lifestyle,FALSE,FALSE,TRUE
+265,2966_irnt,Age high blood pressure diagnosed,Age high blood pressure diagnosed,"",Heart & blood pressure,FALSE,TRUE,TRUE
+266,30000_irnt,White blood cell (leukocyte) count,White blood cell count,WBC|leukocytes|white cells,Blood cells,TRUE,TRUE,TRUE
+267,30010_irnt,Red blood cell (erythrocyte) count,Red blood cell count,RBC|erythrocytes|red cells,Blood cells,TRUE,TRUE,TRUE
+268,30020_irnt;30030_irnt,Haemoglobin concentration,Haemoglobin,hemoglobin|Hb|anaemia|anemia,Blood cells,TRUE,TRUE,TRUE
+269,30050_irnt;30040_irnt,Mean corpuscular haemoglobin,Mean corpuscular haemoglobin,"",Blood cells,FALSE,FALSE,TRUE
+270,30060_irnt,Mean corpuscular haemoglobin concentration,Mean corpuscular haemoglobin concentration,"",Blood cells,FALSE,TRUE,TRUE
+271,30070_irnt,Red blood cell (erythrocyte) distribution width,Red blood cell (erythrocyte) distribution width,"",Blood cells,FALSE,TRUE,TRUE
+272,30080_irnt,Platelet count,Platelet count,platelets|thrombocytes|clotting,Blood cells,TRUE,TRUE,TRUE
+273,30090_irnt,Platelet crit,Platelet crit,"",Blood cells,FALSE,FALSE,TRUE
+274,30100_irnt,Mean platelet (thrombocyte) volume,Mean platelet (thrombocyte) volume,"",Blood cells,FALSE,FALSE,TRUE
+275,30110_irnt,Platelet distribution width,Platelet distribution width,"",Blood cells,FALSE,FALSE,TRUE
+276,30120_irnt,Lymphocyte count,Lymphocyte count,lymphocytes|white cells,Blood cells,TRUE,TRUE,TRUE
+277,30130_irnt,Monocyte count,Monocyte count,"",Blood cells,FALSE,FALSE,TRUE
+278,30140_irnt,Neutrophill count,Neutrophill count,"",Blood cells,FALSE,TRUE,TRUE
+279,30150,Eosinophill count,Eosinophill count,"",Blood cells,FALSE,TRUE,TRUE
+280,30160,Basophill count,Basophill count,"",Blood cells,FALSE,FALSE,TRUE
+281,30180_irnt,Lymphocyte percentage,Lymphocyte percentage,"",Blood cells,FALSE,TRUE,TRUE
+282,30190_irnt,Monocyte percentage,Monocyte percentage,"",Blood cells,FALSE,FALSE,TRUE
+283,30200_irnt,Neutrophill percentage,Neutrophill percentage,"",Blood cells,FALSE,TRUE,TRUE
+284,30210_irnt,Eosinophill percentage,Eosinophill percentage,"",Blood cells,FALSE,TRUE,TRUE
+285,30220_irnt,Basophill percentage,Basophill percentage,"",Blood cells,FALSE,FALSE,TRUE
+286,30250_irnt;30240_irnt,Reticulocyte count,Reticulocyte count,"",Blood cells,FALSE,FALSE,TRUE
+287,30260_irnt,Mean reticulocyte volume,Mean reticulocyte volume,"",Blood cells,FALSE,FALSE,TRUE
+288,30270_irnt,Mean sphered cell volume,Mean sphered cell volume,"",Blood cells,FALSE,FALSE,TRUE
+289,30280_irnt,Immature reticulocyte fraction,Immature reticulocyte fraction,"",Blood cells,FALSE,TRUE,TRUE
+290,30300_irnt;30290_irnt,High light scatter reticulocyte count,High light scatter reticulocyte count,"",Blood cells,FALSE,FALSE,TRUE
+291,30500_irnt,Microalbumin in urine,Microalbumin in urine,"",Lipids & metabolism,FALSE,FALSE,TRUE
+292,30510_irnt,Creatinine (enzymatic) in urine,Creatinine (enzymatic) in urine,"",Lipids & metabolism,FALSE,TRUE,TRUE
+293,30520_irnt,Potassium in urine,Potassium in urine,"",Lipids & metabolism,FALSE,TRUE,TRUE
+294,30530_irnt,Sodium in urine,Sodium in urine,"",Lipids & metabolism,FALSE,TRUE,TRUE
+295,30600_irnt,Albumin (g/L),Albumin (g/L),"",Lipids & metabolism,FALSE,TRUE,FALSE
+296,30620_irnt,Alanine aminotransferase (U/L),Alanine aminotransferase (U/L),"",Lipids & metabolism,FALSE,TRUE,FALSE
+297,3064_irnt,Peak expiratory flow (PEF),Peak expiratory flow,peak flow|PEF|lung function,Lung function,TRUE,TRUE,TRUE
+298,30640_irnt,Apoliprotein B (g/L),Apoliprotein B (g/L),"",Lipids & metabolism,FALSE,FALSE,FALSE
+299,30650_irnt,Aspartate aminotransferase (U/L),Aspartate aminotransferase (U/L),"",Lipids & metabolism,FALSE,TRUE,FALSE
+300,30670_irnt,Urea (mmol/L),Urea (mmol/L),"",Lipids & metabolism,FALSE,TRUE,FALSE
+301,30680_irnt,Calcium (mmol/L),Calcium (mmol/L),"",Lipids & metabolism,FALSE,TRUE,FALSE
+302,30690_irnt,Cholesterol (mmol/L),Total cholesterol,cholesterol|lipids,Lipids & metabolism,TRUE,TRUE,FALSE
+303,30700_irnt,Creatinine (umol/L),Creatinine (umol/L),"",Lipids & metabolism,FALSE,TRUE,FALSE
+304,30710_irnt,C-reactive protein (mg/L),C-reactive protein (CRP),CRP|inflammation,Lipids & metabolism,TRUE,TRUE,FALSE
+305,30730_irnt,Gamma glutamyltransferase (U/L),Gamma glutamyltransferase (U/L),"",Lipids & metabolism,FALSE,FALSE,FALSE
+306,30740_irnt,Glucose (mmol/L),Glucose (mmol/L),"",Lipids & metabolism,FALSE,FALSE,FALSE
+307,30750_irnt,Glycated haemoglobin (mmol/mol),HbA1c (glycated haemoglobin),HbA1c|blood sugar|glucose|diabetes,Lipids & metabolism,TRUE,TRUE,FALSE
+308,30770_irnt,IGF-1 (nmol/L),IGF-1 (nmol/L),"",Lipids & metabolism,FALSE,TRUE,FALSE
+309,30780_irnt,LDL direct (mmol/L),LDL cholesterol,bad cholesterol|LDL|lipids,Lipids & metabolism,TRUE,TRUE,FALSE
+310,30810_irnt,Phosphate (mmol/L),Phosphate (mmol/L),"",Lipids & metabolism,FALSE,TRUE,FALSE
+311,30830_irnt,SHBG (nmol/L),SHBG (nmol/L),"",Lipids & metabolism,FALSE,FALSE,FALSE
+312,30850_irnt,Testosterone (nmol/L),Testosterone (nmol/L),"",Lipids & metabolism,FALSE,TRUE,FALSE
+313,30860_irnt,Total protein (g/L),Total protein (g/L),"",Lipids & metabolism,FALSE,TRUE,FALSE
+314,30870_irnt,Triglycerides (mmol/L),Triglycerides,TG|blood fats|lipids,Lipids & metabolism,TRUE,TRUE,FALSE
+315,30880_irnt,Urate (umol/L),Urate (uric acid),uric acid|gout,Lipids & metabolism,TRUE,TRUE,FALSE
+316,30890_irnt,Vitamin D (nmol/L),Vitamin D level,vitamin D|sunshine vitamin,Lipids & metabolism,TRUE,TRUE,FALSE
+317,3143_irnt;4119_irnt;4100_irnt,Ankle spacing width,Ankle spacing width,"",Body size,FALSE,TRUE,TRUE
+318,3148_irnt;3144_irnt;78_irnt;3147_irnt;4105_irnt;4104_irnt;4106_irnt;4125_irnt;4123_irnt;4124_irnt;4101_irnt;4120_irnt,Heel bone mineral density (BMD),Bone mineral density,BMD|bone density|osteoporosis,Body size,TRUE,TRUE,TRUE
+319,3393,Hearing aid user,Hearing aid user,"",Pain & general health,FALSE,FALSE,TRUE
+320,3526_irnt,Mother's age at death,Mother's age at death,"",Pain & general health,FALSE,FALSE,TRUE
+321,3536_irnt,Age started hormone-replacement therapy (HRT),Age started hormone-replacement therapy (HRT),"",Pain & general health,FALSE,FALSE,TRUE
+322,3571,Back pain for 3+ months,Chronic back pain,back ache|lower back pain,Pain & general health,TRUE,TRUE,TRUE
+323,3581_irnt,Age at menopause (last menstrual period),Age at menopause,menopause,Pain & general health,TRUE,TRUE,TRUE
+324,3606,Chest pain or discomfort walking normally,Chest pain or discomfort walking normally,"",Pain & general health,FALSE,FALSE,TRUE
+325,3637,Frequency of other exercises in last 4 weeks,Frequency of other exercises in last 4 weeks,"",Diet & lifestyle,FALSE,FALSE,TRUE
+326,3761_irnt,"Age hay fever, rhinitis or eczema diagnosed","Age hay fever, rhinitis or eczema diagnosed","",Immune & allergy,FALSE,FALSE,TRUE
+327,3799,Headaches for 3+ months,Chronic headaches,headache,Pain & general health,TRUE,TRUE,TRUE
+328,398,Number of correct matches in round,Number of correct matches in round,"",Cognition & education,FALSE,FALSE,TRUE
+329,399_irnt,Number of incorrect matches in round,Number of incorrect matches in round,"",Cognition & education,FALSE,TRUE,TRUE
+330,400_irnt,Time to complete round,Time to complete round,"",Cognition & education,FALSE,TRUE,TRUE
+331,4079_irnt;94_irnt,"Diastolic blood pressure, automated reading",Diastolic blood pressure,DBP|blood pressure,Heart & blood pressure,TRUE,TRUE,TRUE
+332,4080_irnt;93_irnt,"Systolic blood pressure, automated reading",Systolic blood pressure,SBP|blood pressure,Heart & blood pressure,TRUE,TRUE,TRUE
+333,41235;41215_0,Spells in hospital,Spells in hospital,"",Pain & general health,FALSE,TRUE,TRUE
+334,41231_1,Hospital episode type: General episode,Hospital episode type: General episode,"",Pain & general health,FALSE,TRUE,TRUE
+335,ICDMAIN_ANY_ENTRY;41248_1000,Any ICDMAIN event in hilmo or causes of death,Any ICDMAIN event in hilmo or causes of death,"",Pain & general health,FALSE,TRUE,TRUE
+336,4195_irnt,Pulse wave reflection index,Pulse wave reflection index,"",Heart & blood pressure,FALSE,TRUE,TRUE
+337,4196_irnt,Pulse wave peak to peak time,Pulse wave peak to peak time,"",Heart & blood pressure,FALSE,FALSE,TRUE
+338,4282;4283;4260,Maximum digits remembered correctly,Digit span (memory),memory|working memory|digit span,Cognition & education,TRUE,TRUE,TRUE
+339,4270,Volume level set by participant (left),Volume level set by participant (left),"",Pain & general health,FALSE,FALSE,TRUE
+340,4288_irnt,Time to answer,Time to answer,"",Cognition & education,FALSE,FALSE,TRUE
+341,4290_irnt,Duration screen displayed,Duration screen displayed,"",Cognition & education,FALSE,TRUE,TRUE
+342,4537,Work/job satisfaction,Work/job satisfaction,"",Mood & personality,FALSE,FALSE,TRUE
+343,4548,Health satisfaction,Health satisfaction,"",Mood & personality,FALSE,TRUE,TRUE
+344,4559,Family relationship satisfaction,Family relationship satisfaction,"",Mood & personality,FALSE,TRUE,TRUE
+345,4570,Friendships satisfaction,Friendships satisfaction,"",Mood & personality,FALSE,TRUE,TRUE
+346,4581,Financial situation satisfaction,Financial situation satisfaction,"",Mood & personality,FALSE,TRUE,TRUE
+347,4598;4631,Ever depressed for a whole week,Ever depressed for a whole week,"",Mood & personality,FALSE,TRUE,TRUE
+348,46_irnt;47_irnt,Hand grip strength (left),Grip strength,strength|hand grip|muscle strength,Body size,TRUE,TRUE,TRUE
+349,4653,Ever highly irritable/argumentative for 2 days,Ever highly irritable/argumentative for 2 days,"",Mood & personality,FALSE,FALSE,TRUE
+350,4674,Private healthcare,Private healthcare,"",Cognition & education,FALSE,FALSE,TRUE
+351,4717,Shortness of breath walking on level ground,Shortness of breath,breathless|dyspnoea|dyspnea,Lung function,TRUE,TRUE,TRUE
+352,4728,Leg pain on walking,Leg pain on walking,"",Pain & general health,FALSE,TRUE,TRUE
+353,48_irnt,Waist circumference,Waist circumference,waist|belly|waistline,Body size,TRUE,TRUE,TRUE
+354,4803_0,"Tinnitus: No, never","Tinnitus: No, never","",Pain & general health,FALSE,TRUE,TRUE
+355,4803_11,"Tinnitus: Yes, now most or all of the time","Tinnitus: Yes, now most or all of the time","",Pain & general health,FALSE,FALSE,TRUE
+356,4825,Noisy workplace,Noisy workplace,"",Cognition & education,FALSE,FALSE,TRUE
+357,4836,Loud music exposure frequency,Loud music exposure frequency,"",Pain & general health,FALSE,FALSE,TRUE
+358,49_irnt,Hip circumference,Hip circumference,hips,Body size,TRUE,TRUE,TRUE
+359,4957,FI3 : word interpolation,FI3 : word interpolation,"",Cognition & education,FALSE,TRUE,TRUE
+360,4968,FI4 : positional arithmetic,FI4 : positional arithmetic,"",Cognition & education,FALSE,TRUE,TRUE
+361,4979,FI5 : family relationship calculation,FI5 : family relationship calculation,"",Cognition & education,FALSE,FALSE,TRUE
+362,4990,FI6 : conditional arithmetic,FI6 : conditional arithmetic,"",Cognition & education,FALSE,TRUE,TRUE
+363,5001,FI7 : synonym,FI7 : synonym,"",Cognition & education,FALSE,FALSE,TRUE
+364,5012,FI8 : chained arithmetic,FI8 : chained arithmetic,"",Cognition & education,FALSE,TRUE,TRUE
+365,5084_irnt;5085_irnt,Spherical power (right),Spherical power (right),"",Pain & general health,FALSE,TRUE,TRUE
+366,5133_irnt;5097_irnt;5098_irnt;5134_irnt;5135_irnt;5096_irnt;5132_irnt;5099_irnt,6mm strong meridian (right),6mm strong meridian (right),"",Pain & general health,FALSE,TRUE,TRUE
+367,5100_irnt,3mm weak meridian angle (right),3mm weak meridian angle (right),"",Pain & general health,FALSE,FALSE,TRUE
+368,5114_irnt;5101_irnt,6mm cylindrical power angle (right),6mm cylindrical power angle (right),"",Pain & general health,FALSE,FALSE,TRUE
+369,5112_irnt;5103_irnt,3mm cylindrical power angle (left),3mm cylindrical power angle (left),"",Pain & general health,FALSE,FALSE,TRUE
+370,5104_irnt,3mm strong meridian angle (left),3mm strong meridian angle (left),"",Pain & general health,FALSE,TRUE,TRUE
+371,5106_irnt,6mm strong meridian angle (right),6mm strong meridian angle (right),"",Pain & general health,FALSE,FALSE,TRUE
+372,5107_irnt,3mm strong meridian angle (right),3mm strong meridian angle (right),"",Pain & general health,FALSE,FALSE,TRUE
+373,5111_irnt;5108_irnt,3mm asymmetry angle (left),3mm asymmetry angle (left),"",Pain & general health,FALSE,FALSE,TRUE
+374,5109_irnt,6mm asymmetry angle (right),6mm asymmetry angle (right),"",Pain & general health,FALSE,FALSE,TRUE
+375,5110_irnt,6mm asymmetry angle (left),6mm asymmetry angle (left),"",Pain & general health,FALSE,FALSE,TRUE
+376,5116_irnt;5119_irnt,3mm cylindrical power (right),3mm cylindrical power (right),"",Pain & general health,FALSE,TRUE,TRUE
+377,5157_irnt;5158_irnt,6mm asymmetry index (left),6mm asymmetry index (left),"",Pain & general health,FALSE,FALSE,TRUE
+378,5159_irnt,3mm asymmetry index (right),3mm asymmetry index (right),"",Pain & general health,FALSE,FALSE,TRUE
+379,5201_irnt,"logMAR, final (right)","LogMAR, final (right)","",Pain & general health,FALSE,FALSE,TRUE
+380,5262_irnt;5254_irnt,"Intra-ocular pressure, corneal-compensated (left)","Intra-ocular pressure, corneal-compensated (left)","",Pain & general health,FALSE,TRUE,TRUE
+381,5263_irnt;5255_irnt,"Intra-ocular pressure, Goldmann-correlated (left)","Intra-ocular pressure, Goldmann-correlated (left)","",Pain & general health,FALSE,TRUE,TRUE
+382,5264_irnt;5256_irnt,Corneal hysteresis (left),Corneal hysteresis (left),"",Pain & general health,FALSE,TRUE,TRUE
+383,5265_irnt;5257_irnt,Corneal resistance factor (left),Corneal resistance factor (left),"",Pain & general health,FALSE,TRUE,TRUE
+384,5983_irnt,"ECG, heart rate","ECG, heart rate","",Heart & blood pressure,FALSE,FALSE,TRUE
+385,6032_irnt;5993;5984_irnt,Maximum workload during fitness test,Maximum workload during fitness test,"",Body size,FALSE,FALSE,TRUE
+386,6033_irnt,Maximum heart rate during fitness test,Maximum heart rate during fitness test,"",Heart & blood pressure,FALSE,FALSE,TRUE
+387,6138_1,Qualifications: College or University degree,University degree,educational attainment|college|degree|education,Cognition & education,TRUE,TRUE,TRUE
+388,6138_100,Qualifications: None of the above,Qualification: None of the above,"",Cognition & education,FALSE,TRUE,TRUE
+389,6138_3,Qualifications: O levels/GCSEs or equivalent,Qualification: O levels/GCSEs or equivalent,"",Cognition & education,FALSE,TRUE,TRUE
+390,6138_4,Qualifications: CSEs or equivalent,Qualification: CSEs or equivalent,"",Cognition & education,FALSE,FALSE,TRUE
+391,6138_6,"Qualifications: Other professional qualifications eg: nursing, teaching","Qualification: Other professional qualifications eg: nursing, teaching","",Cognition & education,FALSE,TRUE,TRUE
+392,6139_2,Gas or solid-fuel cooking/heating: A gas fire that you use regularly in winter time,Gas or solid-fuel cooking/heating: A gas fire that you use regularly in winter time,"",UNASSIGNED,FALSE,FALSE,FALSE
+393,6139_3,Gas or solid-fuel cooking/heating: An open solid fuel fire that you use regularly in winter time,Gas or solid-fuel cooking/heating: An open solid fuel fire that you use regularly in winter time,"",UNASSIGNED,FALSE,TRUE,FALSE
+394,6141_1,"How are people in household related to participant: Husband, wife or partner","How are people in household related to participant: Husband, wife or partner","",Cognition & education,FALSE,TRUE,TRUE
+395,6142_1,Current employment status: In paid employment or self-employed,Current employment status: In paid employment or self-employed,"",Cognition & education,FALSE,FALSE,TRUE
+396,6142_2,Current employment status: Retired,Current employment status: Retired,"",Cognition & education,FALSE,FALSE,TRUE
+397,6146_2;6142_4,Attendance/disability/mobility allowance: Disability living allowance,Attendance/disability/mobility allowance: Disability living allowance,"",Pain & general health,FALSE,TRUE,TRUE
+398,6143_1,Transport type for commuting to job workplace: Car/motor vehicle,Transport type for commuting to job workplace: Car/motor vehicle,"",Diet & lifestyle,FALSE,FALSE,TRUE
+399,6143_3,Transport type for commuting to job workplace: Public transport,Transport type for commuting to job workplace: Public transport,"",Diet & lifestyle,FALSE,FALSE,TRUE
+400,6143_4,Transport type for commuting to job workplace: Cycle,Transport type for commuting to job workplace: Cycle,"",Diet & lifestyle,FALSE,FALSE,TRUE
+401,6144_1,"Never eat eggs, dairy, wheat, sugar: Eggs or foods containing eggs","Never eat eggs, dairy, wheat, sugar: Eggs or foods containing eggs","",Diet & lifestyle,FALSE,FALSE,TRUE
+402,6144_4,"Never eat eggs, dairy, wheat, sugar: Sugar or foods/drinks containing sugar","Never eat eggs, dairy, wheat, sugar: Sugar or foods/drinks containing sugar","",Diet & lifestyle,FALSE,TRUE,TRUE
+403,6144_5,"Never eat eggs, dairy, wheat, sugar: I eat all of the above","Never eat eggs, dairy, wheat, sugar: I eat all of the above","",Diet & lifestyle,FALSE,TRUE,TRUE
+404,6145_1,"Illness, injury, bereavement, stress in last 2 years: Serious illness, injury or assault to yourself","Illness, injury, bereavement, stress in last 2 years: Serious illness, injury or assault to yourself","",Pain & general health,FALSE,TRUE,TRUE
+405,6145_100,"Illness, injury, bereavement, stress in last 2 years: None of the above","Illness, injury, bereavement, stress in last 2 years: None of the above","",Pain & general health,FALSE,TRUE,TRUE
+406,6145_6,"Illness, injury, bereavement, stress in last 2 years: Financial difficulties","Illness, injury, bereavement, stress in last 2 years: Financial difficulties","",Pain & general health,FALSE,TRUE,TRUE
+407,6146_100,Attendance/disability/mobility allowance: None of the above,Attendance/disability/mobility allowance: None of the above,"",Pain & general health,FALSE,TRUE,TRUE
+408,6146_3,Attendance/disability/mobility allowance: Blue badge,Attendance/disability/mobility allowance: Blue badge,"",Pain & general health,FALSE,TRUE,TRUE
+409,6147_1,"Reason for glasses/contact lenses: For short-sightedness, i.e. only or mainly for distance viewing such as driving, cinema etc (called 'myopia')",Short-sightedness (myopia),myopia|nearsighted|short sighted,Pain & general health,TRUE,TRUE,TRUE
+410,6147_2,"Reason for glasses/contact lenses: For long-sightedness, i.e. for distance and near, but particularly for near tasks like reading (called 'hypermetropia')","Reason for glasses/contact lenses: For long-sightedness, i.e. for distance and near, but particularly for near tasks like reading (called 'hypermetropia')","",Pain & general health,FALSE,FALSE,TRUE
+411,6147_3,Reason for glasses/contact lenses: For just reading/near work as you are getting older (called 'presbyopia'),Reason for glasses/contact lenses: For just reading/near work as you are getting older (called 'presbyopia'),"",Pain & general health,FALSE,FALSE,TRUE
+412,6147_4,Reason for glasses/contact lenses: For 'astigmatism',Reason for glasses/contact lenses: For 'astigmatism',"",Pain & general health,FALSE,FALSE,TRUE
+413,6149_1,Mouth/teeth dental problems: Mouth ulcers,Dental: Mouth ulcers,"",Pain & general health,FALSE,TRUE,TRUE
+414,6149_100,Mouth/teeth dental problems: None of the above,Dental: None of the above,"",Pain & general health,FALSE,TRUE,TRUE
+415,6149_3,Mouth/teeth dental problems: Bleeding gums,Dental: Bleeding gums,"",Pain & general health,FALSE,TRUE,TRUE
+416,6149_4,Mouth/teeth dental problems: Loose teeth,Dental: Loose teeth,"",Pain & general health,FALSE,FALSE,TRUE
+417,6149_6,Mouth/teeth dental problems: Dentures,Dental: Dentures,"",Pain & general health,FALSE,TRUE,TRUE
+418,6150_100,Vascular/heart problems diagnosed by doctor: None of the above,Vascular/heart problems diagnosed by doctor: None of the above,"",Heart & blood pressure,FALSE,TRUE,TRUE
+419,6152_100,"Blood clot, DVT, bronchitis, emphysema, asthma, rhinitis, eczema, allergy diagnosed by doctor: None of the above","Blood clot, DVT, bronchitis, emphysema, asthma, rhinitis, eczema, allergy diagnosed by doctor: None of the above","",Heart & blood pressure,FALSE,TRUE,TRUE
+420,6152_6,"Blood clot, DVT, bronchitis, emphysema, asthma, rhinitis, eczema, allergy diagnosed by doctor: Emphysema/chronic bronchitis",Emphysema/chronic bronchitis,"",Lung function,FALSE,FALSE,TRUE
+421,6154_100,"Medication for pain relief, constipation, heartburn: None of the above","Medication for pain relief, constipation, heartburn: None of the above","",Pain & general health,FALSE,TRUE,TRUE
+422,6154_6,"Medication for pain relief, constipation, heartburn: Laxatives (e.g. Dulcolax, Senokot)","Takes Laxatives (e.g. Dulcolax, Senokot)","",Pain & general health,FALSE,FALSE,TRUE
+423,6155_100,Vitamin and mineral supplements: None of the above,Vitamin and mineral supplements: None of the above,"",Diet & lifestyle,FALSE,TRUE,TRUE
+424,6155_3,Vitamin and mineral supplements: Vitamin C,Vitamin and mineral supplements: Vitamin C,"",Diet & lifestyle,FALSE,FALSE,TRUE
+425,6155_7,Vitamin and mineral supplements: Multivitamins +/- minerals,Vitamin and mineral supplements: Multivitamins +/- minerals,"",Diet & lifestyle,FALSE,TRUE,TRUE
+426,6157_100,Why stopped smoking: None of the above,Why stopped smoking: None of the above,"",Diet & lifestyle,FALSE,FALSE,TRUE
+427,6157_3,Why stopped smoking: Health precaution,Why stopped smoking: Health precaution,"",Diet & lifestyle,FALSE,FALSE,TRUE
+428,6159_1,Pain type(s) experienced in last month: Headache,Pain in last month: Headache,"",Pain & general health,FALSE,TRUE,TRUE
+429,6159_100,Pain type(s) experienced in last month: None of the above,Pain in last month: None of the above,"",Pain & general health,FALSE,TRUE,TRUE
+430,6159_3,Pain type(s) experienced in last month: Neck or shoulder pain,Pain in last month: Neck or shoulder pain,"",Pain & general health,FALSE,TRUE,TRUE
+431,6159_4,Pain type(s) experienced in last month: Back pain,Pain in last month: Back pain,"",Pain & general health,FALSE,TRUE,TRUE
+432,6159_5,Pain type(s) experienced in last month: Stomach or abdominal pain,Pain in last month: Stomach or abdominal pain,"",Pain & general health,FALSE,TRUE,TRUE
+433,6159_6,Pain type(s) experienced in last month: Hip pain,Pain in last month: Hip pain,"",Pain & general health,FALSE,TRUE,TRUE
+434,6159_7,Pain type(s) experienced in last month: Knee pain,Pain in last month: Knee pain,"",Pain & general health,FALSE,TRUE,TRUE
+435,6159_8,Pain type(s) experienced in last month: Pain all over the body,Pain in last month: Pain all over the body,"",Pain & general health,FALSE,FALSE,TRUE
+436,6160_1,Leisure/social activities: Sports club or gym,Leisure/social activities: Sports club or gym,"",Diet & lifestyle,FALSE,TRUE,TRUE
+437,6160_100,Leisure/social activities: None of the above,Leisure/social activities: None of the above,"",Diet & lifestyle,FALSE,TRUE,TRUE
+438,6160_2,Leisure/social activities: Pub or social club,Leisure/social activities: Pub or social club,"",Diet & lifestyle,FALSE,TRUE,TRUE
+439,6160_3,Leisure/social activities: Religious group,Leisure/social activities: Religious group,"",Diet & lifestyle,FALSE,TRUE,TRUE
+440,6160_4,Leisure/social activities: Adult education class,Leisure/social activities: Adult education class,"",Diet & lifestyle,FALSE,TRUE,TRUE
+441,6160_5,Leisure/social activities: Other group activity,Leisure/social activities: Other group activity,"",Diet & lifestyle,FALSE,TRUE,TRUE
+442,6162_1,Types of transport used (excluding work): Car/motor vehicle,Types of transport used (excluding work): Car/motor vehicle,"",Diet & lifestyle,FALSE,TRUE,TRUE
+443,6162_2,Types of transport used (excluding work): Walk,Types of transport used (excluding work): Walk,"",Diet & lifestyle,FALSE,TRUE,TRUE
+444,6162_3,Types of transport used (excluding work): Public transport,Types of transport used (excluding work): Public transport,"",Diet & lifestyle,FALSE,TRUE,TRUE
+445,6162_4,Types of transport used (excluding work): Cycle,Types of transport used (excluding work): Cycle,"",Diet & lifestyle,FALSE,TRUE,TRUE
+446,6164_1,Types of physical activity in last 4 weeks: Walking for pleasure (not as a means of transport),Activity: Walking for pleasure (not as a means of transport),"",Diet & lifestyle,FALSE,TRUE,TRUE
+447,6164_100,Types of physical activity in last 4 weeks: None of the above,Activity: None of the above,"",Diet & lifestyle,FALSE,TRUE,TRUE
+448,6164_2,"Types of physical activity in last 4 weeks: Other exercises (eg: swimming, cycling, keep fit, bowling)","Activity: Other exercises (eg: swimming, cycling, keep fit, bowling)","",Diet & lifestyle,FALSE,TRUE,TRUE
+449,6164_3,Types of physical activity in last 4 weeks: Strenuous sports,Activity: Strenuous sports,"",Diet & lifestyle,FALSE,TRUE,TRUE
+450,6164_4,"Types of physical activity in last 4 weeks: Light DIY (eg: pruning, watering the lawn)","Activity: Light DIY (eg: pruning, watering the lawn)","",Diet & lifestyle,FALSE,TRUE,TRUE
+451,6164_5,"Types of physical activity in last 4 weeks: Heavy DIY (eg: weeding, lawn mowing, carpentry, digging)","Activity: Heavy DIY (eg: weeding, lawn mowing, carpentry, digging)","",Diet & lifestyle,FALSE,TRUE,TRUE
+452,6179_1,Mineral and other dietary supplements: Fish oil (including cod liver oil),Mineral and other dietary supplements: Fish oil (including cod liver oil),"",Diet & lifestyle,FALSE,TRUE,TRUE
+453,6179_100,Mineral and other dietary supplements: None of the above,Mineral and other dietary supplements: None of the above,"",Diet & lifestyle,FALSE,TRUE,TRUE
+454,6179_2,Mineral and other dietary supplements: Glucosamine,Mineral and other dietary supplements: Glucosamine,"",Diet & lifestyle,FALSE,TRUE,TRUE
+455,6179_3,Mineral and other dietary supplements: Calcium,Mineral and other dietary supplements: Calcium,"",Diet & lifestyle,FALSE,FALSE,TRUE
+456,6179_4,Mineral and other dietary supplements: Zinc,Mineral and other dietary supplements: Zinc,"",Diet & lifestyle,FALSE,FALSE,TRUE
+457,670_1,Type of accommodation lived in: A house or bungalow,Type of accommodation lived in: A house or bungalow,"",Cognition & education,FALSE,FALSE,TRUE
+458,680_1,Own or rent accommodation lived in: Own outright (by you or someone in your household),Own or rent accommodation lived in: Own outright (by you or someone in your household),"",Cognition & education,FALSE,TRUE,TRUE
+459,680_2,Own or rent accommodation lived in: Own with a mortgage,Own or rent accommodation lived in: Own with a mortgage,"",Cognition & education,FALSE,FALSE,TRUE
+460,680_3,"Own or rent accommodation lived in: Rent - from local authority, local council, housing association","Own or rent accommodation lived in: Rent - from local authority, local council, housing association","",Cognition & education,FALSE,TRUE,TRUE
+461,699_irnt,Length of time at current address,Length of time at current address,"",Cognition & education,FALSE,TRUE,TRUE
+462,709,Number in household,Number in household,"",Cognition & education,FALSE,FALSE,TRUE
+463,728,Number of vehicles in household,Number of vehicles in household,"",Cognition & education,FALSE,TRUE,TRUE
+464,738,Average total household income before tax,Household income,income|wealth|salary|money,Cognition & education,TRUE,TRUE,TRUE
+465,767_irnt,Length of working week for main job,Length of working week for main job,"",Cognition & education,FALSE,FALSE,TRUE
+466,777,Frequency of travelling from home to job workplace,Frequency of travelling from home to job workplace,"",Cognition & education,FALSE,FALSE,TRUE
+467,816;806,Job involves heavy manual or physical work,Job involves heavy manual or physical work,"",Cognition & education,FALSE,TRUE,TRUE
+468,826,Job involves shift work,Job involves shift work,"",Cognition & education,FALSE,TRUE,TRUE
+469,845,Age completed full time education,Age left education,educational attainment|years of schooling|education,Cognition & education,TRUE,TRUE,TRUE
+470,864,Number of days/week walked 10+ minutes,Number of days/week walked 10+ minutes,"",Diet & lifestyle,FALSE,TRUE,TRUE
+471,874_irnt,Duration of walks,Duration of walks,"",Diet & lifestyle,FALSE,TRUE,TRUE
+472,884,Number of days/week of moderate physical activity 10+ minutes,Number of days/week of moderate physical activity 10+ minutes,"",Diet & lifestyle,FALSE,TRUE,TRUE
+473,894,Duration of moderate activity,Duration of moderate activity,"",Diet & lifestyle,FALSE,TRUE,TRUE
+474,904,Number of days/week of vigorous physical activity 10+ minutes,Number of days/week of vigorous physical activity 10+ minutes,"",Diet & lifestyle,FALSE,TRUE,TRUE
+475,914_irnt,Duration of vigorous activity,Duration of vigorous activity,"",Diet & lifestyle,FALSE,TRUE,TRUE
+476,924,Usual walking pace,Walking pace,walking speed|fitness,Diet & lifestyle,TRUE,TRUE,TRUE
+477,943,Frequency of stair climbing in last 4 weeks,Frequency of stair climbing in last 4 weeks,"",Diet & lifestyle,FALSE,FALSE,TRUE
+478,971,Frequency of walking for pleasure in last 4 weeks,Frequency of walking for pleasure in last 4 weeks,"",Diet & lifestyle,FALSE,FALSE,TRUE
+479,981,Duration walking for pleasure,Duration walking for pleasure,"",Diet & lifestyle,FALSE,FALSE,TRUE
+480,H7_LENS;ASTHMA_MEDICATIO_COMORB;H26;PULM_MEDICATIO_COMORB,Disorders of lens,Disorders of lens,"",Pain & general health,FALSE,TRUE,TRUE
+481,C50;C3_BREAST_3,Diagnoses - main ICD10: C50 Malignant neoplasm of breast,Malignant neoplasm of breast,"",Pain & general health,FALSE,FALSE,TRUE
+482,C3_DIGESTIVE_ORGANS,Malignant neoplasm of digestive organs,Malignant neoplasm of digestive organs,"",Pain & general health,FALSE,FALSE,TRUE
+483,C3_OTHER_SKIN;C3_SKIN;C44,Other malignant neoplasms of skin,Other malignant neoplasms of skin,"",Pain & general health,FALSE,FALSE,TRUE
+484,I48;CARDIAC_ARRHYTM,Diagnoses - main ICD10: I48 Atrial fibrillation and flutter,Atrial fibrillation,AF|afib|irregular heartbeat|arrhythmia,Heart & blood pressure,TRUE,TRUE,TRUE
+485,COPD_EXCL;PULMONARYDG,COPD differential diagnosis,COPD,chronic obstructive pulmonary disease|emphysema,Lung function,TRUE,TRUE,TRUE
+486,COX_ARTHROSIS;M16,Coxarthrosis [arthrosis of hip](FG),Coxarthrosis [arthrosis of hip](FG),"",Pain & general health,FALSE,FALSE,TRUE
+487,D12,"Diagnoses - main ICD10: D12 Benign neoplasm of colon, rectum, anus and anal canal","Benign neoplasm of colon, rectum, anus and anal canal","",Pain & general health,FALSE,FALSE,TRUE
+488,G6_NERPLEX;G56;G6_CARPTU,"Nerve, nerve root and plexus disorders","Nerve, nerve root and plexus disorders","",Pain & general health,FALSE,TRUE,TRUE
+489,G6_EPIPAROX,Episodal and paroxysmal disorders,Episodal and paroxysmal disorders,"",Pain & general health,FALSE,FALSE,TRUE
+490,I20,Diagnoses - main ICD10: I20 Angina pectoris,Angina,chest pain|angina pectoris,Heart & blood pressure,TRUE,TRUE,TRUE
+491,I9_CHD;I9_MI;I21,Major coronary heart disease event,Major coronary heart disease event,"",Heart & blood pressure,FALSE,FALSE,TRUE
+492,I9_DISVEINLYMPH;I83,"Diseases of veins, lymphatic vessels and lymph nodes, not elsewhere classified","Diseases of veins, lymphatic vessels and lymph nodes, not elsewhere classified","",Pain & general health,FALSE,TRUE,TRUE
+493,I84,Diagnoses - main ICD10: I84 Haemorrhoids,Haemorrhoids,"",Pain & general health,FALSE,FALSE,TRUE
+494,is_female,"is_female, based on inferred genetic sex","Is_female, based on inferred genetic sex","",UNASSIGNED,FALSE,FALSE,FALSE
+495,IX_CIRCULATORY,Diseases of the circulatory system,Diseases of the circulatory system,"",Pain & general health,FALSE,TRUE,TRUE
+496,K11_GALLBILPANC;K80,"Disorders of gallbladder, biliary tract and pancreas","Disorders of gallbladder, biliary tract and pancreas","",Lipids & metabolism,FALSE,TRUE,TRUE
+497,K11_HERNIA,Hernia,Hernia,"",Pain & general health,FALSE,FALSE,TRUE
+498,K21;K44,Diagnoses - main ICD10: K21 Gastro-oesophageal reflux disease,Gastro-oesophageal reflux disease,"",Pain & general health,FALSE,FALSE,TRUE
+499,K22,Diagnoses - main ICD10: K22 Other diseases of oesophagus,Other diseases of oesophagus,"",Pain & general health,FALSE,FALSE,TRUE
+500,K40,Diagnoses - main ICD10: K40 Inguinal hernia,Inguinal hernia,"",Pain & general health,FALSE,FALSE,TRUE
+501,K57,Diagnoses - main ICD10: K57 Diverticular disease of intestine,Diverticular disease of intestine,"",Pain & general health,FALSE,TRUE,TRUE
+502,KNEE_ARTHROSIS;M17,Gonarthrosis [arthrosis of knee](FG),Gonarthrosis [arthrosis of knee](FG),"",Pain & general health,FALSE,TRUE,TRUE
+503,M13_ARTHROSIS,Arthrosis,Arthrosis,"",Pain & general health,FALSE,TRUE,TRUE
+504,M13_DORSALGIA;M54;M13_LOWBACKPAIN,Dorsalgia,Dorsalgia,"",Pain & general health,FALSE,FALSE,TRUE
+505,M20;M13_HALLUXVALGUS,Diagnoses - main ICD10: M20 Acquired deformities of fingers and toes,Acquired deformities of fingers and toes,"",Pain & general health,FALSE,FALSE,TRUE
+506,M23;M13_MENISCUSDERANGEMENTS,Diagnoses - main ICD10: M23 Internal derangement of knee,Internal derangement of knee,"",Pain & general health,FALSE,FALSE,TRUE
+507,M13_OTHERJOINT,Other joint disorders,Other joint disorders,"",Pain & general health,FALSE,TRUE,TRUE
+508,N39,Diagnoses - main ICD10: N39 Other disorders of urinary system,Other disorders of urinary system,"",Pain & general health,FALSE,FALSE,TRUE
+509,R07,Diagnoses - main ICD10: R07 Pain in throat and chest,Pain in throat and chest,"",Pain & general health,FALSE,TRUE,TRUE
+510,R10,Diagnoses - main ICD10: R10 Abdominal and pelvic pain,Abdominal and pelvic pain,"",Pain & general health,FALSE,FALSE,TRUE
+511,R31,Diagnoses - main ICD10: R31 Unspecified haematuria,Unspecified haematuria,"",Pain & general health,FALSE,FALSE,TRUE
+512,VI_NERVOUS,Diseases of the nervous system,Diseases of the nervous system,"",Pain & general health,FALSE,TRUE,TRUE
+513,VII_EYE_ADNEXA,Diseases of the eye and adnexa,Diseases of the eye and adnexa,"",Pain & general health,FALSE,FALSE,TRUE
+514,XI_DIGESTIVE,Diseases of the digestive system,Diseases of the digestive system,"",Pain & general health,FALSE,TRUE,TRUE
+515,XIII_MUSCULOSKELET,Diseases of the musculoskeletal system and connective tissue,Diseases of the musculoskeletal system and connective tissue,"",Pain & general health,FALSE,TRUE,TRUE
+516,XIV_GENITOURINARY,Diseases of the genitourinary system,Diseases of the genitourinary system,"",Pain & general health,FALSE,FALSE,TRUE
+517,XIX_INJURY_POISON,"Injury, poisoning and certain other consequences of external causes","Injury, poisoning and certain other consequences of external causes","",Pain & general health,FALSE,TRUE,TRUE
+518,XVIII_MISCFINDINGS,"Symptoms, signs and abnormal clinical and laboratory findings, not elsewhere classified","Symptoms, signs and abnormal clinical and laboratory findings, not elsewhere classified","",Pain & general health,FALSE,TRUE,TRUE
