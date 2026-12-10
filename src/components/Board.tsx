@@ -252,7 +252,7 @@ export default function Board(p: Props) {
   return (
     <div ref={wrapRef} className="board" onMouseLeave={hide}>
       <svg ref={svgRef} viewBox={`${vb.x} ${vb.y} ${vb.w} ${vb.h}`} preserveAspectRatio="xMidYMid meet"
-        role="img" aria-label="rGdle board">
+        role="img" aria-label="Convergence board">
         <defs>
           <filter id="rough" filterUnits="userSpaceOnUse" x={0} y={0} width={W} height={H}>
             <feTurbulence type="fractalNoise" baseFrequency={0.035} numOctaves={2} seed={7} />

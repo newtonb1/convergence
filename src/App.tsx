@@ -39,7 +39,7 @@ async function loadData(): Promise<Data | null> {
   const index = new Map(rg.ids.map((id, i) => [id, i]));
   const traits = traitsRaw.filter((t) => {
     const ok = (DOMAINS as readonly string[]).includes(t.domain) && index.has(t.id);
-    if (!ok) console.warn("rGdle: skipping trait with unknown wedge or no rg row", t);
+    if (!ok) console.warn("Convergence: skipping trait with unknown wedge or no rg row", t);
     return ok;
   });
   return { traits, byId: new Map(traits.map((t) => [t.id, t])), index, rg: rg.rg, se: rg.se };
@@ -97,7 +97,7 @@ export default function App() {
   if (data === null)
     return (
       <div className="msg">
-        <h1>rGdle</h1>
+        <h1>Convergence</h1>
         <p>Data not built yet. From the project root, run:</p>
         <pre>Rscript prep/build_data.R{"\n"}Rscript prep/build_concepts.R</pre>
         <p>That writes <code>public/data/traits.json</code> and <code>public/data/rg.json</code>. Then reload this page.</p>
@@ -223,9 +223,9 @@ export function Game({ data }: { data: Data }) {
             <feGaussianBlur stdDeviation="9 0" />
           </filter>
         </svg>
-        <h1 className="wordmark motion" aria-label="rGdle">
-          <span className="wm-blur" aria-hidden="true">r<span className="sub-g">g</span>dle</span>
-          <span className="wm-text" aria-hidden="true">r<span className="sub-g">g</span>dle</span>
+        <h1 className="wordmark motion" aria-label="Convergence">
+          <span className="wm-blur" aria-hidden="true">conver<span className="sub-g">g</span>ence</span>
+          <span className="wm-text" aria-hidden="true">conver<span className="sub-g">g</span>ence</span>
         </h1>
         <div className="header-right">
           <div className="count" aria-label={`${guesses.length} of ${MAX_GUESSES} guesses used`}>

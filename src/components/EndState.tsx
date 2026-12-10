@@ -24,9 +24,9 @@ export default function EndState(p: Props) {
   const relatives = [...p.ranking.rank.entries()].sort((a, b) => a[1] - b[1]).slice(0, RELATIVES);
 
   const copy = () => {
-    // Plain text, so the wordmark stays "rGdle" (Unicode has no subscript g).
+    // Plain text, so the subscript g of the wordmark is written out as "Convergence".
     const text = [
-      `rGdle · ${p.shareTag}`,
+      `Convergence · ${p.shareTag}`,
       p.won ? `Found in ${two(p.guesses.length)} / ${MAX_GUESSES}` : `Not found · ${MAX_GUESSES} / ${MAX_GUESSES}`,
       rgs.map((v) => (v === 1 ? "FOUND" : fmtRg(v))).join(" "),
     ].join("\n");
