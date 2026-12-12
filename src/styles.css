@@ -60,12 +60,14 @@ header { flex: 0 0 auto; display: flex; flex-wrap: wrap; align-items: flex-end; 
 .wordmark { font-family: "DM Serif Display", serif; font-size: 48px; line-height: 1; margin: 0; letter-spacing: 0;
   text-transform: none; padding-bottom: 0.18em; }
 .wordmark .sub-g { font-size: 0.58em; vertical-align: -0.34em; line-height: 0; margin: 0 0.06em 0 0.04em; }
-/* DAILY / PRACTICE: small capitals on the title's baseline; the active one is --ink */
+/* quiet text buttons (DAILY / PRACTICE, COPY / AGAIN, the end-screen tabs): small capitals, --ink-dim,
+   --ink when hovered or active; no underline */
+button.quiet { font-size: 13px; letter-spacing: 0.12em; color: var(--ink-dim); border-bottom: none; padding: 0; }
+button.quiet:hover:not(:disabled) { background: none; color: var(--ink); }
+button.quiet.on { color: var(--ink); }
+/* DAILY / PRACTICE sit on the title's baseline */
 .title { display: flex; align-items: baseline; gap: 18px; flex-wrap: wrap; }
 .modes { display: flex; gap: 14px; }
-button.mode { font-size: 13px; letter-spacing: 0.12em; color: var(--ink-dim); border-bottom: none; padding: 0; }
-button.mode:hover:not(:disabled) { background: none; color: var(--ink); }
-button.mode.on { color: var(--ink); }
 .header-right { margin-left: auto; display: flex; align-items: baseline; gap: 18px; }
 button.help { font-family: "DM Serif Display", serif; font-size: 22px; color: var(--ink-dim); text-decoration: none;
   padding: 0 4px; line-height: 1; }
@@ -220,32 +222,39 @@ table.guesses { width: 100%; border-collapse: collapse; }
 .guesses tr td:last-child, .guesses tr th:last-child { padding-right: 6px; }
 
 /* ---- end state ---- */
-.end { display: flex; flex-direction: column; gap: 10px; }
+/* end screen: the result, the unexpected connection, then tabs; only the tab's own content ever scrolls */
+.end { display: flex; flex-direction: column; gap: 18px; flex: 1 1 auto; min-height: 0; }
+.end-result { display: flex; flex-direction: column; gap: 10px; }
+.end-tabs { display: flex; gap: 18px; border-bottom: 1px solid var(--line); padding-bottom: 6px; }
+.end-tab { flex: 1 1 auto; min-height: 0; overflow-y: auto; scrollbar-width: none; margin-top: -8px; }
+.end-tab::-webkit-scrollbar { display: none; }
 .end-label, .end-sub { font-size: 13px; letter-spacing: 0.12em; color: var(--ink-dim); }
-.end-sub { margin-top: 12px; }
+.end-sub { margin-bottom: 4px; }
 .end-answer { font-family: "DM Serif Display", serif; font-size: 36px; line-height: 1.05; letter-spacing: 0.02em; }
 .strip { display: flex; gap: 4px; }
 .strip .sq { width: 14px; height: 14px; }
 .strip .sq.empty { border: 1px solid var(--line); }
-.end-actions { display: flex; gap: 22px; }
-.end-actions button.link { font-size: 15px; }
+.end-actions { display: flex; gap: 22px; align-items: baseline; }
+.end-actions .end-countdown { margin-left: auto; }
 .end-countdown { font-size: 13px; letter-spacing: 0.12em; color: var(--ink-dim); }
 .end-countdown .num { color: var(--ink); font-variant-numeric: tabular-nums; }
-.ux-line { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; margin-top: 4px; font-size: 15px; }
+.ux-line { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; font-size: 15px; }
 .ux-rg { font-variant-numeric: tabular-nums; }
 .ux-domain { font-size: 13px; letter-spacing: 0.12em; color: var(--ink-dim); }
 /* local stats, Daily only */
-.stats-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 12px; }
+.stats { padding-top: 14px; }
+.stats-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 18px; }
 .stat-n { font-family: "DM Serif Display", serif; font-size: 28px; line-height: 1.1; font-variant-numeric: tabular-nums; }
 .stat-k { font-size: 11px; letter-spacing: 0.12em; color: var(--ink-dim); line-height: 1.25; }
-.dist { display: flex; flex-direction: column; gap: 3px; margin-top: 6px; }
-.dist-row { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--ink-dim);
-  font-variant-numeric: tabular-nums; }
-.dist-k { flex: 0 0 20px; }
-.dist-track { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; gap: 6px; }
-.dist-bar { height: 10px; min-width: 2px; flex: 0 1 auto; }
-.dist-n { flex: 0 0 auto; }
-.dist-row.on { color: var(--ink); }
+/* guess distribution: 15 short columns, count above and guess number below */
+.dist { display: grid; grid-template-columns: repeat(15, 1fr); gap: 3px; height: 92px; }
+.dist-col { display: flex; flex-direction: column; align-items: center; min-width: 0;
+  font-size: 11px; letter-spacing: 0; color: var(--ink-dim); font-variant-numeric: tabular-nums; }
+.dist-well { flex: 1 1 auto; width: 100%; position: relative; }
+.dist-bar { position: absolute; left: 0; right: 0; bottom: 0; min-height: 2px; }
+.dist-n { line-height: 1.3; }
+.dist-k { line-height: 1.6; }
+.dist-col.on { color: var(--ink); }
 
 /* ---- debug panel (play-testing only) ---- */
 .muted { color: var(--ink-dim); }

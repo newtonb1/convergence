@@ -49,6 +49,7 @@ const BOARD_R = 425; // board units around the centre covered by the ring and do
 const BUBBLE_PX = 7; // radius of every bubble
 const HIT_PX = 12; // radius of a bubble's pointer target
 const END_DOT_PX = 3.2; // end of game: every other concept
+const END_HIT_PX = 6; // its pointer target, which stays put while the dot itself is lifted above the card's fade
 const LABEL_PX = 13;
 const CARD_GAP_PX = 16;
 const CAPTION = ["The closer to the centre,", "the more genes in common."];
@@ -473,10 +474,17 @@ export default function Board(p: Props) {
     );
   };
 
+  /** End of game: the centre disc and the answer's name beneath it, in board units. */
+  const answerBox = (): Box => {
+    const half = Math.max(px(20), ...centreLines.map((ln) => (measure(ln, centreSize, 0.04) * 1.08) / 2));
+    const lastBase = CY + px(48) + (centreLines.length - 1) * px(26);
+    return { x0: CX - half - px(4), x1: CX + half + px(4), y0: CY - px(20), y1: lastBase + centreSize * 0.25 };
+  };
+
   // ---- hover card ----
   const focusOnBoard =
     p.focusId !== null &&
-    p.focusId !== p.answerId &&
+    (p.focusId !== p.answerId || showAll) &&
     p.data.byId.has(p.focusId) &&
     (showAll || p.anchors.some((a) => a.id === p.focusId) || shownGuesses.includes(p.focusId) || p.hintRelatives.includes(p.focusId));
   const wanted = focusOnBoard ? p.focusId! : null;
@@ -510,21 +518,40 @@ export default function Board(p: Props) {
     }
     const w = el.offsetWidth;
     const h = el.offsetHeight;
-    const [bx, by] = toPx(...pos(focus));
     const [cx] = toPx(CX, CY);
     const gap = CARD_GAP_PX;
-    const fitsRight = bx + gap + w <= size.w - 4;
-    const fitsLeft = bx - gap - w >= 4;
+    // The answer's card sits beside its name under the centre; any other card sits beside its bubble.
+    let bx: number, by: number, reachR: number, reachL: number;
+    if (focus === p.answerId) {
+      const b = answerBox();
+      const [x0, y0] = toPx(b.x0, b.y0);
+      const [x1, y1] = toPx(b.x1, b.y1);
+      [bx, by, reachR, reachL] = [cx, (y0 + y1) / 2, x1 - cx, cx - x0];
+    } else {
+      [bx, by] = toPx(...pos(focus));
+      reachR = reachL = 0;
+    }
+    const fitsRight = bx + reachR + gap + w <= size.w - 4;
+    const fitsLeft = bx - reachL - gap - w >= 4;
     // Outward from the centre when there's room, so the card never sits on the bubble's own link.
     const right = bx >= cx ? fitsRight || !fitsLeft : !fitsLeft && fitsRight;
-    const left = Math.max(4, Math.min(size.w - w - 4, right ? bx + gap : bx - gap - w));
+    const left = Math.max(4, Math.min(size.w - w - 4, right ? bx + reachR + gap : bx - reachL - gap - w));
     const top = Math.max(4, Math.min(Math.max(4, size.h - h - 4), by - h / 2));
     setCard({ left, top, w, h });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [focus, size, p.answerId, p.scale]);
+  }, [focus, size, p.answerId, p.scale, showAll]);
 
   const cardBody = (id: number) => {
     const t = p.data.byId.get(id)!;
+    if (id === p.answerId)
+      return (
+        <>
+          <div className="card-name">{t.name}</div>
+          <div className="card-meta card-hidden">The hidden trait</div>
+          <div className="card-meta">{DOMAIN_LABELS[t.domain]}</div>
+          {t.description && <div className="card-desc">{t.description}</div>}
+        </>
+      );
     const rg = rgFor(id);
     const rank = p.ranking.rank.get(id);
     return (
@@ -635,6 +662,16 @@ export default function Board(p: Props) {
             {shownGuesses.map((g) => link(`lg${g}`, g, animOf(`g${g}`)))}
           </g>
 
+          {/* end of game: the disc and the answer's name under it open the answer's own card
+              (under every dot and bubble, so a guess near the centre still gets its own) */}
+          {showAll && (() => {
+            const b = answerBox();
+            return (
+              <g className="bubble" {...bubbleHandlers(p.answerId, true)}>
+                <rect x={b.x0} y={b.y0} width={b.x1 - b.x0} height={b.y1 - b.y0} fill="transparent" />
+              </g>
+            );
+          })()}
           {/* end of game: every other concept as a small dot */}
           {showAll &&
             p.data.traits.map((t) => {
@@ -643,6 +680,7 @@ export default function Board(p: Props) {
               const [x, y] = pos(t.id);
               return (
                 <g key={`all${t.id}`} {...bubbleHandlers(t.id, false)}>
+                  <circle cx={x} cy={y} r={px(END_HIT_PX)} fill="transparent" />
                   <circle cx={x} cy={y} r={px(END_DOT_PX)} fill={rgColour(rgFor(t.id))} stroke={tk("--bg")}
                     strokeWidth={1.2} vectorEffect="non-scaling-stroke" visibility={t.id === focus ? "hidden" : undefined} />
                 </g>
@@ -705,7 +743,7 @@ export default function Board(p: Props) {
           return <div key={`f${focus}`} className={closing ? "card-fade closing" : "card-fade"}
             style={{ ...f, ...hoverVars, left: card.left + (f.left as number), top: card.top + (f.top as number) }} />;
         })()}
-        {focus !== null && card && (
+        {focus !== null && focus !== p.answerId && card && (
           <svg className="card-lift" viewBox={`${vb.x} ${vb.y} ${vb.w} ${vb.h}`} preserveAspectRatio="xMidYMid meet" aria-hidden="true">
             <g fill="none" strokeLinecap="round" strokeLinejoin="round">{link("lift", focus, { kind: "none" })}</g>
             {(() => {

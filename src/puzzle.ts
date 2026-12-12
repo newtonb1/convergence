@@ -192,20 +192,60 @@ export function closestRelatives(ranking: Ranking, onBoard: Set<number>, n: numb
 
 // ---- end of game -------------------------------------------------------------
 
-/** The answer's strongest link outside its own domain: largest |rg|, either sign. */
+const UX_MIN_RG = 0.2; // smallest |rg| worth calling a connection
+const UX_MAX_RG = 0.85; // above this, two traits are near enough the same measure to be no surprise
+const UX_MAX_SE = 0.1; // and only well-measured ones
+
+/** For each pair of domains, the mean and spread of |rg| across all their trait pairs. */
+const baselines = new WeakMap<Data, Map<string, { mean: number; sd: number }>>();
+function domainBaselines(data: Data) {
+  let out = baselines.get(data);
+  if (out) return out;
+  const acc = new Map<string, number[]>();
+  for (const a of data.traits)
+    for (const b of data.traits) {
+      if (a.id === b.id) continue;
+      const r = rgOf(data, a.id, b.id);
+      if (r === null) continue;
+      const k = `${a.domain}|${b.domain}`;
+      (acc.get(k) ?? acc.set(k, []).get(k)!).push(Math.abs(r));
+    }
+  out = new Map();
+  for (const [k, xs] of acc) {
+    const mean = xs.reduce((s, x) => s + x, 0) / xs.length;
+    const sd = Math.sqrt(xs.reduce((s, x) => s + (x - mean) ** 2, 0) / xs.length) || 1;
+    out.set(k, { mean, sd });
+  }
+  baselines.set(data, out);
+  return out;
+}
+
+/**
+ * The answer's most surprising link outside its own domain: the trait whose |rg| with the answer stands out most
+ * against how strongly the two domains usually correlate (a z-score), so a link between domains that rarely
+ * share genes beats an obvious one like a medication and the condition it treats. Near-duplicate measures
+ * (|rg| above UX_MAX_RG) are skipped. Either sign counts.
+ * Falls back to the largest |rg| outside the domain if nothing passes the thresholds.
+ */
 export function unexpectedConnection(data: Data, answerId: number): number | null {
   const domain = data.byId.get(answerId)!.domain;
+  const base = domainBaselines(data);
   let best: number | null = null;
-  let bestAbs = -1;
+  let bestScore = -Infinity;
+  let strongest: number | null = null;
+  let strongestAbs = -1;
   for (const t of data.traits) {
     if (t.id === answerId || t.domain === domain) continue;
     const rg = rgOf(data, answerId, t.id);
-    if (rg !== null && Math.abs(rg) > bestAbs) {
-      bestAbs = Math.abs(rg);
-      best = t.id;
-    }
+    if (rg === null) continue;
+    if (Math.abs(rg) > strongestAbs) [strongest, strongestAbs] = [t.id, Math.abs(rg)];
+    const se = seOf(data, answerId, t.id);
+    if (Math.abs(rg) < UX_MIN_RG || Math.abs(rg) > UX_MAX_RG || se === null || se > UX_MAX_SE) continue;
+    const b = base.get(`${domain}|${t.domain}`);
+    const score = b ? (Math.abs(rg) - b.mean) / b.sd : Math.abs(rg);
+    if (score > bestScore) [best, bestScore] = [t.id, score];
   }
-  return best;
+  return best ?? strongest;
 }
 
 /** One share-text character per guess: the answer is ●, the rest by rg. */

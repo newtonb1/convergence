@@ -246,6 +246,10 @@ export function Game({ data }: { data: Data }) {
   }, []);
 
   const answer = data.byId.get(answerId)!;
+  const guessList = (
+    <GuessList data={data} answerId={answerId} guesses={guesses} anchors={anchors} hintRelatives={hintRelatives}
+      ranking={ranking} />
+  );
   const lastId = guesses[guesses.length - 1];
   const lastGuess =
     lastId === undefined
@@ -262,8 +266,8 @@ export function Game({ data }: { data: Data }) {
             <span aria-hidden="true">conver<span className="sub-g">g</span>ence</span>
           </h1>
           <nav className="modes" aria-label="Mode">
-            <button className={mode === "daily" ? "mode on" : "mode"} aria-pressed={mode === "daily"} onClick={goDaily}>Daily</button>
-            <button className={mode === "practice" ? "mode on" : "mode"} aria-pressed={mode === "practice"} onClick={goPractice}>
+            <button className={mode === "daily" ? "quiet on" : "quiet"} aria-pressed={mode === "daily"} onClick={goDaily}>Daily</button>
+            <button className={mode === "practice" ? "quiet on" : "quiet"} aria-pressed={mode === "practice"} onClick={goPractice}>
               Practice
             </button>
           </nav>
@@ -299,17 +303,16 @@ export function Game({ data }: { data: Data }) {
           {gameOver ? (
             <EndState key={puzzleId} data={data} answerId={answerId} guesses={guesses} won={won} ranking={ranking}
               daily={mode === "daily" ? date : null} stats={mode === "daily" ? stats : null}
-              unexpectedId={unexpectedId} onAgain={mode === "daily" ? null : newPractice} />
+              unexpectedId={unexpectedId} onAgain={mode === "daily" ? null : newPractice} guessList={guessList} />
           ) : (
             <>
               <SearchBox traits={data.traits} usedLabel={usedLabel} disabled={gameOver} onGuess={guess}
                 lastGuess={lastGuess} answerName={answer.name} />
               <HintCard data={data} domain={hintDomain} examples={hintExamples} relatives={hintRelatives}
                 available={available} onShow={revealHint} />
+              {guessList}
             </>
           )}
-          <GuessList data={data} answerId={answerId} guesses={guesses} anchors={anchors} hintRelatives={hintRelatives}
-            ranking={ranking} />
         </aside>
       </main>
 
