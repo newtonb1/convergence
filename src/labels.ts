@@ -1,7 +1,7 @@
 // Board label placement. Labels must never overlap any other text (domain names, other labels, the
-// centre answer) or sit on top of a mark. Each label tries positions beside its mark, outward first,
-// stepping up and down, then on the inward side, then with a shortened name; if nothing fits it is
-// left off (the tooltip still names the mark).
+// centre answer) or sit on top of a mark; they may cross the radial axis. Each label tries the outward side of
+// its mark, then the inward side, then rows stepping up and down (either side), then a shortened name; if
+// nothing fits it is left off (the tooltip still names the mark).
 import { CX, CY } from "./geometry";
 
 export interface Box {
@@ -94,7 +94,9 @@ export function placeLabels(
     for (let k = -10; k <= 10; k++) {
       const vert = Math.abs(k) + (k < 0 ? 0.1 : 0); // a slight preference for moving down
       cands.push({ anchor: outward, k, name: r.name, cost: vert });
-      cands.push({ anchor: inward, k, name: r.name, cost: vert + 3.5 });
+      // Flipping to the other side of the bubble beats moving even one row away from it, so a label stays next
+      // to its own point rather than drifting off to dodge a domain name or another label.
+      cands.push({ anchor: inward, k, name: r.name, cost: vert + 0.5 });
       if (short) {
         cands.push({ anchor: outward, k, name: short, cost: vert + 6 });
         cands.push({ anchor: inward, k, name: short, cost: vert + 8 });

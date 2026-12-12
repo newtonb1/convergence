@@ -508,8 +508,8 @@ export default function Board(p: Props) {
         boxes.push({ x0: CX - w / 2 - px(6), x1: CX + w / 2 + px(6), y0: base - cs * 0.85, y1: base + cs * 0.25 });
       });
     }
-    // the axis along the top spoke
-    boxes.push({ x0: CX - px(20), x1: CX + px(20), y0: CY - R_ZERO - axisSize * 2.3, y1: CY - radius(0.75, p.scale) + px(10) });
+    // (labels may cross the radial axis along the top spoke: it has a background halo, and dodging it pushed
+    // top-left labels far from their bubbles)
     const arcs: ArcRegion[] = DOMAINS.map((d) => {
       const w = measure(domainName(d as Domain), domainSize, 0.12);
       const rMid = R_LABEL + domainSize * 0.4;
