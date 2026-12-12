@@ -1,20 +1,37 @@
+import type { CSSProperties } from "react";
 import { DOMAIN_LABELS, type Domain } from "../config";
+import { LABEL_REVEAL_MS, REDUCED_FADE_MS, prefersReducedMotion } from "../motion";
 import { tk } from "../theme";
 import type { Data } from "../types";
 
 interface Props {
   data: Data;
-  domain: string | null; // set once hint 1 unlocks
+  domain: string | null; // set once hint 1 is revealed
   examples: number[]; // other traits in the answer's wedge
-  relatives: number[]; // set once hint 2 unlocks
+  relatives: number[]; // set once hint 2 is revealed
+  available: { first: boolean; second: boolean }; // unlocked but not yet revealed
+  onShow: (stage: 0 | 1) => void;
 }
 
-/** Hidden until hint 1. */
+/** A hint that has unlocked: a notice with SHOW, revealed left to right like a board label. */
+function Notice({ text, onShow }: { text: string; onShow: () => void }) {
+  const reduced = prefersReducedMotion();
+  const style = { "--rv": `${reduced ? REDUCED_FADE_MS : LABEL_REVEAL_MS}ms` } as CSSProperties;
+  return (
+    <div className={reduced ? "hint hint-notice reveal-in reduced" : "hint hint-notice reveal-in"} style={style}>
+      <span className="hint-label">{text}</span>
+      <button className="link hint-show" onClick={onShow}>Show</button>
+    </div>
+  );
+}
+
+/** Hidden until a hint unlocks. */
 export default function HintCard(p: Props) {
-  if (!p.domain && p.relatives.length === 0) return null;
+  if (!p.domain && p.relatives.length === 0 && !p.available.first && !p.available.second) return null;
   const name = (id: number) => p.data.byId.get(id)!.name;
   return (
     <section className="hints">
+      {p.available.first && <Notice key="n1" text="Hint available" onShow={() => p.onShow(0)} />}
       {p.domain && (
         <div className="hint">
           <div className="hint-label">Hint 1</div>
@@ -22,6 +39,7 @@ export default function HintCard(p: Props) {
           {p.examples.length > 0 && <div className="hint-body">{p.examples.map(name).join(" · ")}</div>}
         </div>
       )}
+      {p.available.second && <Notice key="n2" text="Second hint available" onShow={() => p.onShow(1)} />}
       {p.relatives.length > 0 && (
         <div className="hint">
           <div className="hint-label">Hint 2</div>

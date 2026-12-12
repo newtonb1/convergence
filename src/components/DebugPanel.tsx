@@ -16,7 +16,7 @@ interface Props {
   revealAll: boolean;
   scale: RadiusScale;
   anchorCount: number;
-  mode: "daily" | "free" | "debug";
+  mode: "daily" | "practice" | "debug";
   onDaily: () => void;
   onFree: () => void;
   onPickAnswer: (id: number) => void;
@@ -72,8 +72,8 @@ export default function DebugPanel(p: Props) {
           <span>
             Mode{" "}
             <button className={p.mode === "daily" ? "on" : ""} onClick={p.onDaily}>Daily</button>{" "}
-            <button className={p.mode === "free" ? "on" : ""} onClick={p.onFree}>
-              {p.mode === "free" ? "New free puzzle" : "Free play"}
+            <button className={p.mode === "practice" ? "on" : ""} onClick={p.onFree}>
+              {p.mode === "practice" ? "New practice round" : "Practice"}
             </button>
             {p.mode === "debug" && <span className="muted"> fixed answer</span>}
           </span>

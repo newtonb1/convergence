@@ -27,8 +27,9 @@ interface Props {
   hintDomain: string | null;
   hintRelatives: number[];
   scale: RadiusScale;
-  focusId: number | null; // trait whose hover card is open (from the board or the side table)
+  focusId: number | null; // trait whose hover card is open (opened from its bubble)
   onFocusId: (id: number | null) => void;
+  endLabelId: number | null; // end of game: the unexpected connection, labelled once when the end screen appears
 }
 
 const RING_RGS = [0.75, 0.5, 0.25];
@@ -149,6 +150,7 @@ interface Opening {
   fresh: Set<string>; // keys added after the opening (new guesses and hints)
   land: Map<number, number>; // starting trait id -> ms after t0 when its bubble has popped in
   labelled: Set<number>; // guesses that already had their label
+  endLabelled: boolean; // the unexpected connection has had its label
 }
 
 function makeOpening(key: string, anchors: Anchor[], existing: string[], reduced: boolean): Opening {
@@ -169,7 +171,7 @@ function makeOpening(key: string, anchors: Anchor[], existing: string[], reduced
     end = Math.max(end, start + OPENING_DRAW_MS + POP_MS);
   });
   for (const k of existing) anim.set(k, reduced ? { kind: "none" } : { kind: "fade", delay: end });
-  return { key, t0: performance.now(), anim, fresh: new Set(), land, labelled: new Set() };
+  return { key, t0: performance.now(), anim, fresh: new Set(), land, labelled: new Set(), endLabelled: false };
 }
 
 const ms = (n: number) => `${Math.round(n)}ms`;
@@ -336,6 +338,19 @@ export default function Board(p: Props) {
     setLabels((prev) => [...prev.filter((x) => !x.key.startsWith("g")), l]);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [lastGuess, openingKey]);
+
+  // End of game: the unexpected connection gets the usual label beside its bubble, once per game. On a reload
+  // into a finished game it waits for the opening; otherwise it follows the last guess's line and bubble.
+  useEffect(() => {
+    if (p.endLabelId === null || op.endLabelled) return;
+    op.endLabelled = true;
+    const id = p.endLabelId;
+    const now = performance.now() - op.t0;
+    const opening = Math.max(0, ...[...op.land.values()].map((t) => t - now));
+    const delay = reduced ? 0 : Math.max(opening, GUESS_DRAW_MS + POP_MS);
+    setLabels((prev) => [...prev.filter((x) => x.id !== id), { key: `u${id}`, id, delay, hold: LABEL_HOLD_MS }]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [p.endLabelId, openingKey]);
 
   const dropLabel = (key: string) => setLabels((prev) => prev.filter((l) => l.key !== key));
 

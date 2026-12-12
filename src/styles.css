@@ -60,6 +60,13 @@ header { flex: 0 0 auto; display: flex; flex-wrap: wrap; align-items: flex-end; 
 .wordmark { font-family: "DM Serif Display", serif; font-size: 48px; line-height: 1; margin: 0; letter-spacing: 0;
   text-transform: none; padding-bottom: 0.18em; }
 .wordmark .sub-g { font-size: 0.58em; vertical-align: -0.34em; line-height: 0; margin: 0 0.06em 0 0.04em; }
+/* DAILY / PRACTICE: small capitals on the title's baseline; the active one is --ink and underlined */
+.title { display: flex; align-items: baseline; gap: 18px; flex-wrap: wrap; }
+.modes { display: flex; gap: 14px; }
+button.mode { font-size: 13px; letter-spacing: 0.12em; color: var(--ink-dim); border-bottom: none; padding: 0;
+  text-underline-offset: 4px; text-decoration-thickness: 1px; }
+button.mode:hover:not(:disabled) { background: none; color: var(--ink); }
+button.mode.on { color: var(--ink); text-decoration: underline; }
 .header-right { margin-left: auto; display: flex; align-items: baseline; gap: 18px; }
 button.help { font-family: "DM Serif Display", serif; font-size: 22px; color: var(--ink-dim); text-decoration: none;
   padding: 0 4px; line-height: 1; }
@@ -151,6 +158,12 @@ aside { flex: 0 0 360px; display: flex; flex-direction: column; gap: 28px; paddi
 /* leaving: the same soft edge runs back, so the text unwrites from its end to its start */
 @keyframes m-unsweep { from { -webkit-mask-position: 0 0; mask-position: 0 0; }
   to { -webkit-mask-position: 100% 0; mask-position: 100% 0; } }
+/* the same reveal without the exit, for text that stays */
+.reveal-in { -webkit-mask-image: linear-gradient(90deg, var(--bg) 0 38%, transparent 62% 100%);
+  mask-image: linear-gradient(90deg, var(--bg) 0 38%, transparent 62% 100%);
+  -webkit-mask-size: 300% 100%; mask-size: 300% 100%; -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat;
+  animation: m-sweep var(--rv) ease-out both; }
+.reveal-in.reduced { -webkit-mask-image: none; mask-image: none; animation: m-in var(--rv) ease both; }
 .reveal.reduced { -webkit-mask-image: none; mask-image: none;
   animation: m-in var(--rv) ease var(--d) both, m-out var(--fd) ease var(--fo) forwards; }
 @keyframes m-in { from { opacity: 0; } to { opacity: 1; } }
@@ -180,6 +193,11 @@ aside { flex: 0 0 360px; display: flex; flex-direction: column; gap: 28px; paddi
 .hint-label { font-size: 13px; letter-spacing: 0.12em; color: var(--ochre); }
 .hint-head { font-size: 20px; color: var(--ochre); margin: 2px 0 4px; }
 .hint-body, .hint-rel { font-size: 14px; color: var(--ink-dim); }
+/* an unlocked hint, waiting for SHOW: revealed once, left to right, then still */
+.hint-notice { display: flex; align-items: baseline; gap: 14px; }
+.hint-notice button.hint-show { color: var(--ochre); font-size: 13px; letter-spacing: 0.12em; padding: 0;
+  text-decoration-color: var(--ochre); }
+.hint-notice button.hint-show:hover:not(:disabled) { color: var(--ochre); background: none; }
 .hint-rel { display: flex; align-items: center; gap: 8px; }
 .swatch { display: inline-block; width: 9px; height: 9px; border-radius: 50%; flex: 0 0 auto; }
 
@@ -213,6 +231,23 @@ table.guesses { width: 100%; border-collapse: collapse; }
 .strip .sq.empty { border: 1px solid var(--line); }
 .end-actions { display: flex; gap: 22px; }
 .end-actions button.link { font-size: 15px; }
+.end-countdown { font-size: 13px; letter-spacing: 0.12em; color: var(--ink-dim); }
+.end-countdown .num { color: var(--ink); font-variant-numeric: tabular-nums; }
+.ux-line { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; margin-top: 4px; font-size: 15px; }
+.ux-rg { font-variant-numeric: tabular-nums; }
+.ux-domain { font-size: 13px; letter-spacing: 0.12em; color: var(--ink-dim); }
+/* local stats, Daily only */
+.stats-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 12px; }
+.stat-n { font-family: "DM Serif Display", serif; font-size: 28px; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.stat-k { font-size: 11px; letter-spacing: 0.12em; color: var(--ink-dim); line-height: 1.25; }
+.dist { display: flex; flex-direction: column; gap: 3px; margin-top: 6px; }
+.dist-row { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--ink-dim);
+  font-variant-numeric: tabular-nums; }
+.dist-k { flex: 0 0 20px; }
+.dist-track { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; gap: 6px; }
+.dist-bar { height: 10px; min-width: 2px; flex: 0 1 auto; }
+.dist-n { flex: 0 0 auto; }
+.dist-row.on { color: var(--ink); }
 
 /* ---- debug panel (play-testing only) ---- */
 .muted { color: var(--ink-dim); }

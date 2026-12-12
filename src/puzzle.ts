@@ -189,3 +189,32 @@ export function closestRelatives(ranking: Ranking, onBoard: Set<number>, n: numb
     .slice(0, n)
     .map(([id]) => id);
 }
+
+// ---- end of game -------------------------------------------------------------
+
+/** The answer's strongest link outside its own domain: largest |rg|, either sign. */
+export function unexpectedConnection(data: Data, answerId: number): number | null {
+  const domain = data.byId.get(answerId)!.domain;
+  let best: number | null = null;
+  let bestAbs = -1;
+  for (const t of data.traits) {
+    if (t.id === answerId || t.domain === domain) continue;
+    const rg = rgOf(data, answerId, t.id);
+    if (rg !== null && Math.abs(rg) > bestAbs) {
+      bestAbs = Math.abs(rg);
+      best = t.id;
+    }
+  }
+  return best;
+}
+
+/** One share-text character per guess: the answer is ●, the rest by rg. */
+export function shareBlock(rg: number | null, isAnswer: boolean): string {
+  if (isAnswer) return "●";
+  if (rg === null) return "░";
+  if (rg >= 0.6) return "█";
+  if (rg >= 0.3) return "▓";
+  if (rg >= 0.1) return "▒";
+  if (rg >= -0.1) return "░";
+  return "×";
+}

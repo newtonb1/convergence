@@ -10,11 +10,10 @@ interface Props {
   anchors: Anchor[];
   hintRelatives: number[];
   ranking: Ranking;
-  onFocusId: (id: number | null) => void; // opens the hover card on the row's bubble
 }
 
 /** One list, highest rg first: starting traits, guesses and hint relatives together. */
-export default function GuessList({ data, answerId, guesses, anchors, hintRelatives, ranking, onFocusId }: Props) {
+export default function GuessList({ data, answerId, guesses, anchors, hintRelatives, ranking }: Props) {
   const latest = guesses[guesses.length - 1];
   const rows = [...anchors.map((a) => a.id), ...guesses, ...hintRelatives]
     .map((id) => ({ id, rg: id === answerId ? 1 : rgOf(data, answerId, id) }))
@@ -37,10 +36,7 @@ export default function GuessList({ data, answerId, guesses, anchors, hintRelati
           const rank = ranking.rank.get(id);
           const swatch = hintRelatives.includes(id) ? tk("--ochre") : rgColour(rg);
           return (
-            <tr key={id} className={id === latest ? "latest" : undefined} data-trait-row="" tabIndex={0}
-              onPointerEnter={(e) => e.pointerType === "mouse" && onFocusId(id)}
-              onPointerLeave={(e) => e.pointerType === "mouse" && onFocusId(null)}
-              onClick={() => onFocusId(id)} onFocus={() => onFocusId(id)} onBlur={() => onFocusId(null)}>
+            <tr key={id} className={id === latest ? "latest" : undefined}>
               <td className="sw"><span className="swatch" style={{ background: swatch }} /></td>
               <td className="name">{data.byId.get(id)!.name}</td>
               <td className="rg" style={{ color: rgTextColour(rg) }}>{fmtRg(rg)}</td>
