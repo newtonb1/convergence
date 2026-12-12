@@ -21,29 +21,28 @@ export const SOUND = {
   CLICK_MAX_MS: 6,
   CLICK_LEVEL: 0.32,
   CLICK_LEVEL_JITTER: 0.6, // each click is up to this much quieter, at random
-  CRACKLE_MIN_RATE: 8, // clicks per second, all neurons together, near rg 0...
-  CRACKLE_MAX_RATE: 80, // ...up to this at |rg| CRACKLE_RG_FULL
-  CRACKLE_RG_FULL: 0.9,
-  CRACKLE_CURVE: 2.2, // > 1 keeps weak links sparse; only strong ones get dense
+  CRACKLE_RG_FULL: 0.9, // |rg| at which a line has its most neurons, firing fastest
   CLICK_POS_FREQ_LOW: 2000, // band-pass centre for positive rg, from rg 0...
   CLICK_POS_FREQ_HIGH: 5000, // ...to rg CRACKLE_RG_FULL
   CLICK_NEG_FREQ_LOW: 600, // duller band for negative rg
   CLICK_NEG_FREQ_HIGH: 1500,
   CLICK_Q: 3.5,
-  NEURONS_MAX: 8, // neurons per line at |rg| CRACKLE_RG_FULL; fewer in proportion to |rg|, never under 1
+  NEURONS_MIN: 3, // neurons per line near rg 0...
+  NEURONS_MAX: 10, // ...rising in proportion to |rg| up to this at CRACKLE_RG_FULL
+  NEURON_RATE_LOW: 6, // clicks a second from each neuron near rg 0...
+  NEURON_RATE_HIGH: 13, // ...up to this at CRACKLE_RG_FULL
   NEURON_SPREAD_OCT: 0.6, // each neuron's band sits up to this many octaves either side of the line's centre
   NEURON_PAN_SPREAD: 0.35, // and this far either side of the line's pan
-  BURST_MEAN: 2.2, // a neuron fires in short bursts of about this many clicks...
-  BURST_GAP_MS: [3, 9] as [number, number], // ...this far apart
+  BURST_MEAN: 3, // a neuron fires in short bursts of about this many clicks...
+  BURST_GAP_MS: [2, 7] as [number, number], // ...this far apart
+  VOLLEY_RATE_LOW: 2, // volleys a second near rg 0, when several neurons fire together, as a group does...
+  VOLLEY_RATE_HIGH: 7, // ...up to this at CRACKLE_RG_FULL
+  VOLLEY_JOIN: 0.6, // chance each neuron joins a volley
+  VOLLEY_SPREAD_MS: 25, // a volley's neurons fire within this long of each other
   FAR_SHARE: 0.5, // plus a fainter, duller layer of distant neurons at this share of the rate...
   FAR_LEVEL: 0.35, // ...this much quieter...
   FAR_LOWPASS: 1400, // ...muffled to here, and mostly in the reverb
   FAR_WET: 0.8,
-
-  // Opening: a quiet low bed of noise under the starting traits.
-  BED_LEVEL: 0.05,
-  BED_LP_FROM: 120, // the noise's low-pass opens from here...
-  BED_LP_TO: 700, // ...to here over the bed
 
   // Typed miss: paper scratch.
   SCRATCH_MS: 200,
@@ -62,13 +61,15 @@ export const SOUND = {
   NETWORK_SECTORS: 8, // the field is heard through this many 3D positions round the listener...
   NETWORK_ROTATE_DEG_PER_S: 9, // ...which slowly turn
   NETWORK_DISTANCE: 2,
-  NETWORK_BED_LEVEL: 0.06, // under it, a bed of noise that rises...
-  NETWORK_BED_LP_FROM: 160,
-  NETWORK_BED_LP_TO: 2400,
-  NETWORK_SETTLE_MS: 3500, // ...and, on a win, settles: its filter closes and it fades as the last links land
+  HAZE_LEVEL: 0.018, // under it, a faint haze of grainy crackle that thickens as the network grows...
+  HAZE_BAND: 3500, // ...centred here, broad...
+  HAZE_Q: 0.5,
+  HAZE_WET: 0.75, // ...and mostly reverb, so it hangs in the air
+  HAZE_SETTLE_MS: 3500, // on a win it settles: dulls and fades as the last links land
+  DUST_RATE: 420, // grains a second in the haze's texture
   LOSS_LEVEL: 0.6, // a loss plays the same sequence, quieter...
   LOSS_PITCH: 0.75, // ...duller...
-  LOSS_HANG_MS: 6000, // ...and its bed doesn't settle: it hangs, still open, and fades slowly
+  LOSS_HANG_MS: 6000, // ...and its haze doesn't settle: it hangs, still bright, and fades slowly
   SKIP_FADE_MS: 200,
   LOOKAHEAD_MS: 250, // sequence sounds are built this long before they play, not all up front
 };
@@ -83,7 +84,7 @@ let master: GainNode;
 let onOff: GainNode;
 let reverbIn: GainNode;
 let noise: AudioBuffer;
-let pink: AudioBuffer;
+let dust: AudioBuffer;
 
 function readPref(): boolean {
   try {
@@ -130,19 +131,19 @@ function build(c: Ctx) {
   ret.gain.value = SOUND.REVERB_RETURN;
   reverbIn.connect(conv).connect(ret).connect(master);
 
-  // White noise for clicks and scratches; pink (softer, rumbling) noise for the beds. Two seconds each, looped.
+  // White noise for clicks and scratches, two seconds, looped.
   noise = c.createBuffer(1, c.sampleRate * 2, c.sampleRate);
   const nd = noise.getChannelData(0);
   for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
-  pink = c.createBuffer(1, c.sampleRate * 2, c.sampleRate);
-  const pd = pink.getChannelData(0);
-  let b0 = 0, b1 = 0, b2 = 0;
-  for (let i = 0; i < pd.length; i++) {
-    const w = Math.random() * 2 - 1;
-    b0 = 0.99765 * b0 + w * 0.099046;
-    b1 = 0.963 * b1 + w * 0.2965164;
-    b2 = 0.57 * b2 + w * 1.0526913;
-    pd[i] = (b0 + b1 + b2 + w * 0.1848) * 0.18;
+  // Dust for the haze: three seconds of dense, tiny grains of uneven size over a faint hiss, looped.
+  dust = c.createBuffer(1, c.sampleRate * 3, c.sampleRate);
+  const dd = dust.getChannelData(0);
+  for (let i = 0; i < dd.length; i++) dd[i] = (Math.random() * 2 - 1) * 0.04;
+  for (let t = expo(SOUND.DUST_RATE); t < 3; t += expo(SOUND.DUST_RATE)) {
+    const at = Math.floor(t * c.sampleRate);
+    const len = Math.floor(rand(0.0005, 0.003) * c.sampleRate);
+    const amp = Math.pow(Math.random(), 2.5); // mostly tiny grains, a few larger ones
+    for (let j = 0; j < len && at + j < dd.length; j++) dd[at + j] += (Math.random() * 2 - 1) * amp * (1 - j / len);
   }
 }
 
@@ -216,35 +217,38 @@ function click(c: Ctx, dest: AudioNode, at: number, level: number) {
   src.start(at, Math.random() * 1.9, len + 0.002);
 }
 
-/** One neuron: bursts of a few clicks at random moments, `rate` clicks a second on average, from `t0` to `t1`. */
+/** A short burst of clicks from one neuron, starting at `at`. */
+function burst(c: Ctx, dest: AudioNode, at: number, t1: number, level: number) {
+  do {
+    click(c, dest, at, level);
+    at += rand(SOUND.BURST_GAP_MS[0], SOUND.BURST_GAP_MS[1]) / 1000;
+  } while (at < t1 && Math.random() < 1 - 1 / SOUND.BURST_MEAN);
+}
+
+/** One neuron on its own: bursts at random moments, `rate` clicks a second on average, from `t0` to `t1`. */
 function fire(c: Ctx, dest: AudioNode, t0: number, t1: number, rate: number, level: number) {
   const burstRate = rate / SOUND.BURST_MEAN;
-  for (let t = t0 + expo(burstRate); t < t1; t += expo(burstRate)) {
-    let at = t;
-    do {
-      click(c, dest, at, level);
-      at += rand(SOUND.BURST_GAP_MS[0], SOUND.BURST_GAP_MS[1]) / 1000;
-    } while (at < t1 && Math.random() < 1 - 1 / SOUND.BURST_MEAN);
-  }
+  for (let t = t0 + expo(burstRate); t < t1; t += expo(burstRate)) burst(c, dest, t, t1, level);
 }
 
 /**
- * A line's crackle: a handful of neurons, each with its own band, place and rhythm, plus a fainter layer of
- * distant ones in the reverb. Density and brightness follow |rg| and its sign. With `route`, it all goes to one
- * place (a 3D position) instead of following the line's pan.
+ * A line's crackle: a group of neurons, more of them and each firing faster the stronger |rg| is. Each has its
+ * own band, place and bursting rhythm, and every so often several fire together in a volley, the way a group
+ * does, so it never sounds like separate raindrops. A fainter layer of distant neurons sits in the reverb.
+ * Brightness follows |rg| and its sign. With `route`, it all goes to one place (a 3D position) instead of
+ * following the line's pan. `share` keeps that share of the neurons (each at its usual rate).
  */
 function crackle(
   c: Ctx, out: AudioNode, when: number, durS: number, rg: number | null, endPan: number, level = 1, route?: AudioNode,
-  share = 1, // keep this share of the neurons, each at its usual rate, so the line is that much sparser
+  share = 1,
 ) {
   const a = Math.min(1, Math.abs(rg ?? 0) / SOUND.CRACKLE_RG_FULL);
-  const rate = SOUND.CRACKLE_MIN_RATE + (SOUND.CRACKLE_MAX_RATE - SOUND.CRACKLE_MIN_RATE) * Math.pow(a, SOUND.CRACKLE_CURVE);
-  const centre = (rg ?? 0) >= 0
-    ? SOUND.CLICK_POS_FREQ_LOW + (SOUND.CLICK_POS_FREQ_HIGH - SOUND.CLICK_POS_FREQ_LOW) * a
-    : SOUND.CLICK_NEG_FREQ_LOW + (SOUND.CLICK_NEG_FREQ_HIGH - SOUND.CLICK_NEG_FREQ_LOW) * a;
+  const lerp = (lo: number, hi: number) => lo + (hi - lo) * a;
+  const centre = (rg ?? 0) >= 0 ? lerp(SOUND.CLICK_POS_FREQ_LOW, SOUND.CLICK_POS_FREQ_HIGH) : lerp(SOUND.CLICK_NEG_FREQ_LOW, SOUND.CLICK_NEG_FREQ_HIGH);
   const t1 = when + durS;
-  const full = Math.max(1, Math.round(SOUND.NEURONS_MAX * a)); // proportional to |rg|
-  const n = Math.max(1, Math.round(full * share));
+  const n = Math.max(1, Math.round(lerp(SOUND.NEURONS_MIN, SOUND.NEURONS_MAX) * share));
+  const rate = lerp(SOUND.NEURON_RATE_LOW, SOUND.NEURON_RATE_HIGH);
+  const neurons: { bp: BiquadFilterNode; level: number; from: number }[] = [];
   for (let v = 0; v < n; v++) {
     const bp = c.createBiquadFilter();
     bp.type = "bandpass";
@@ -264,8 +268,15 @@ function crackle(
       bp.connect(pn).connect(out);
     }
     // neurons join in at different moments along the line
-    fire(c, bp, when + rand(0, durS * 0.25), t1, rate / full, SOUND.CLICK_LEVEL * level * rand(0.55, 1));
+    const nv = { bp, level: SOUND.CLICK_LEVEL * level * rand(0.55, 1), from: when + rand(0, durS * 0.2) };
+    neurons.push(nv);
+    fire(c, bp, nv.from, t1, rate, nv.level);
   }
+  // volleys: several neurons firing together
+  const vRate = lerp(SOUND.VOLLEY_RATE_LOW, SOUND.VOLLEY_RATE_HIGH) * Math.min(1, share * 1.5);
+  for (let t = when + expo(vRate); t < t1; t += expo(vRate))
+    for (const nv of neurons)
+      if (t >= nv.from && Math.random() < SOUND.VOLLEY_JOIN) burst(c, nv.bp, t + (Math.random() * SOUND.VOLLEY_SPREAD_MS) / 1000, t1, nv.level);
   // distant neurons: duller, fainter, mostly reverb
   const lp = c.createBiquadFilter();
   lp.type = "lowpass";
@@ -276,35 +287,39 @@ function crackle(
   const dry = c.createGain();
   dry.gain.value = 1 - SOUND.FAR_WET;
   lp.connect(dry).connect(route ?? out);
-  fire(c, lp, when, t1, rate * SOUND.FAR_SHARE * share, SOUND.CLICK_LEVEL * level * SOUND.FAR_LEVEL);
+  fire(c, lp, when, t1, rate * n * SOUND.FAR_SHARE, SOUND.CLICK_LEVEL * level * SOUND.FAR_LEVEL);
 }
 
-/** A bed of pink noise under a slowly opening low-pass: rises, holds, then fades over `releaseS`, its filter
- * closing to `closeTo` as it goes (or staying open if that is null). */
-function bed(
-  c: Ctx, out: AudioNode, when: number, durS: number, level: number,
-  lp0: number, lp1: number, releaseS: number, closeTo: number | null,
-) {
+/**
+ * Step 3's haze: a looped texture of dense, tiny grains, band-passed and mostly in the reverb, so it reads as
+ * grain in the air rather than a whoosh. It thickens as the network grows, then fades over `releaseS`, dulling
+ * to `closeTo` Hz as it goes (or staying bright if that is null).
+ */
+function haze(c: Ctx, out: AudioNode, when: number, durS: number, level: number, band: number, releaseS: number, closeTo: number | null) {
   const src = c.createBufferSource();
-  src.buffer = pink;
+  src.buffer = dust;
   src.loop = true;
-  const lp = c.createBiquadFilter();
-  lp.type = "lowpass";
-  lp.Q.value = 0.9;
-  lp.frequency.setValueAtTime(lp0, when);
-  lp.frequency.exponentialRampToValueAtTime(lp1, when + durS);
-  if (closeTo !== null) lp.frequency.exponentialRampToValueAtTime(closeTo, when + durS + releaseS);
-  // a slow, uneven flutter in level, so it breathes instead of hissing evenly
+  const bp = c.createBiquadFilter();
+  bp.type = "bandpass";
+  bp.Q.value = SOUND.HAZE_Q;
+  bp.frequency.setValueAtTime(band, when);
+  if (closeTo !== null) {
+    bp.frequency.setValueAtTime(band, when + durS);
+    bp.frequency.exponentialRampToValueAtTime(closeTo, when + durS + releaseS);
+  }
   const g = c.createGain();
   g.gain.setValueAtTime(0.0001, when);
-  g.gain.exponentialRampToValueAtTime(level, when + durS * 0.6);
+  g.gain.exponentialRampToValueAtTime(level, when + durS * 0.8);
   g.gain.setValueAtTime(level, when + durS);
   g.gain.exponentialRampToValueAtTime(0.0001, when + durS + releaseS);
-  const wob = c.createGain();
-  wob.gain.setValueAtTime(1, when);
-  for (let t = 0.2; t < durS + releaseS; t += rand(0.15, 0.45)) wob.gain.linearRampToValueAtTime(rand(0.6, 1), when + t);
-  src.connect(lp).connect(wob).connect(g).connect(out);
-  src.start(when, Math.random() * 1.9);
+  const wet = c.createGain();
+  wet.gain.value = SOUND.HAZE_WET;
+  const dry = c.createGain();
+  dry.gain.value = 1 - SOUND.HAZE_WET;
+  src.connect(bp).connect(g);
+  g.connect(wet).connect(reverbIn);
+  g.connect(dry).connect(out);
+  src.start(when, Math.random() * 2.9);
   src.stop(when + durS + releaseS + 0.1);
 }
 
@@ -385,11 +400,9 @@ export function linkCrackle(g: Group | null, startMs: number, drawMs: number, rg
   }
 }
 
-/** The opening: a group for its crackles, with a quiet low bed of noise under them. */
-export function opening(startMs: number, durMs: number): Group | null {
-  const g = group();
-  g?.at(startMs, (c, out, when) => bed(c, out, when, durMs / 1000, SOUND.BED_LEVEL, SOUND.BED_LP_FROM, SOUND.BED_LP_TO, 1.2, SOUND.BED_LP_FROM));
-  return g;
+/** The opening: a group for its crackles, so a new game can fade an old opening out. */
+export function opening(): Group | null {
+  return group();
 }
 
 /** A typed guess that isn't a trait in the game. */
@@ -436,14 +449,12 @@ export function winSequence(s: WinScore): Group | null {
       const i = Math.round((((l.deg % 360) + 360) % 360) / (360 / sec.length)) % sec.length;
       crackle(c, out, when, l.dur / 1000, rgOf(l.rg), 0, SOUND.NETWORK_LEVEL, sec[i], SOUND.NETWORK_NEURON_SHARE);
     });
-  // under it, a bed of noise that rises with the network; a win lets it settle, a loss leaves it hanging
+  // under it, a faint haze of grain that thickens with the network; a win lets it settle, a loss leaves it hanging
   const span = (s.done - s.network) / 1000;
   g.at(s.network, (c, out, when) =>
     s.won
-      ? bed(c, out, when, span, SOUND.NETWORK_BED_LEVEL, SOUND.NETWORK_BED_LP_FROM, SOUND.NETWORK_BED_LP_TO,
-          SOUND.NETWORK_SETTLE_MS / 1000, SOUND.NETWORK_BED_LP_FROM)
-      : bed(c, out, when, span, SOUND.NETWORK_BED_LEVEL, SOUND.NETWORK_BED_LP_FROM * SOUND.LOSS_PITCH,
-          SOUND.NETWORK_BED_LP_TO * SOUND.LOSS_PITCH, SOUND.LOSS_HANG_MS / 1000, null));
+      ? haze(c, out, when, span, SOUND.HAZE_LEVEL, SOUND.HAZE_BAND, SOUND.HAZE_SETTLE_MS / 1000, SOUND.HAZE_BAND / 4)
+      : haze(c, out, when, span, SOUND.HAZE_LEVEL, SOUND.HAZE_BAND * SOUND.LOSS_PITCH, SOUND.LOSS_HANG_MS / 1000, null));
   return g;
 }
 

@@ -445,13 +445,12 @@ export default function Board(p: Props) {
       hold: LABEL_HOLD_MS,
     }));
     setLabels(ls);
-    // Sound: each starting trait's crackle, staggered exactly as its line, over a quiet low bed of noise.
+    // Sound: each starting trait's crackle, staggered exactly as its line.
     openingSound.current?.fadeOut();
     const starts = p.anchors.map((a) => op.anim.get(`a${a.id}`)).filter((a): a is Exclude<Anim, { kind: "none" }> => !!a && a.kind !== "none");
     if (starts.length) {
       const from = Math.min(...starts.map((a) => a.delay)) - now;
-      const to = Math.max(...p.anchors.map((a) => op.land.get(a.id) ?? 0)) - now;
-      const g = from >= 0 ? sound.opening(from, Math.max(500, to - from)) : null;
+      const g = from >= 0 ? sound.opening() : null;
       openingSound.current = g;
       if (g)
         p.anchors.forEach((a) => {
