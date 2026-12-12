@@ -17,7 +17,7 @@ interface Props {
   stats: Stats | null; // Daily only
   unexpectedId: number | null;
   guessList: ReactNode; // the side table, shown in YOUR GUESSES
-  stage: number; // how much has appeared: 1 result, 2 + unexpected connection, 3 + accordion (0: nothing yet)
+  stage: number; // how much has appeared: 1 result and stats, 2 + unexpected connection, 3 + the other sections (0: nothing yet)
   animate: boolean; // parts reveal as they appear (the win sequence); false when returning to a finished game
 }
 
@@ -82,17 +82,20 @@ function StatsBlock({ stats, today }: { stats: Stats; today: number | null }) {
   );
 }
 
-type Section = "guesses" | "closest" | "stats";
+type Section = "ux" | "closest" | "guesses";
 
-/** Replaces the input and hint card once the game is over: result, unexpected connection, then an accordion. */
+/** Replaces the input and hint card once the game is over: the result with stats under it, then an accordion. */
 export default function EndState(p: Props) {
   const [copied, setCopied] = useState(false);
   const copiedTimer = useRef<number>();
   useEffect(() => () => window.clearTimeout(copiedTimer.current), []);
-  // YOUR GUESSES starts open; opening another closes it; clicking the open one closes it.
-  const [open, setOpen] = useState<Section | null>("guesses");
-  const [opened, setOpened] = useState(false); // a section was opened by the player, so its rows reveal
   const answer = p.data.byId.get(p.answerId)!;
+  const ux = p.unexpectedId !== null ? p.data.byId.get(p.unexpectedId) : undefined;
+  const uxRg = ux ? rgOf(p.data, p.answerId, ux.id) : null;
+  // The unexpected connection starts open; opening another closes it; clicking the open one closes it.
+  const [open, setOpen] = useState<Section | null>(ux ? "ux" : "closest");
+  // How many times the player has opened each section, so its rows reveal afresh every time.
+  const [gen, setGen] = useState<Partial<Record<Section, number>>>({});
   const rgs = p.guesses.map((g) => (g === p.answerId ? 1 : rgOf(p.data, p.answerId, g)));
   const closest = [...p.ranking.rank.entries()].sort((a, b) => a[1] - b[1]).slice(0, CLOSEST);
   const result = p.won ? `Found in ${two(p.guesses.length)}` : "Not found";
@@ -120,21 +123,30 @@ export default function EndState(p: Props) {
     navigator.clipboard?.writeText(text).then(flashCopied, () => setCopied(false));
   };
 
-  const ux = p.unexpectedId !== null ? p.data.byId.get(p.unexpectedId) : undefined;
-  const uxRg = ux ? rgOf(p.data, p.answerId, ux.id) : null;
-  const sections: [Section, string][] = [
-    ["guesses", "Your guesses"],
-    ["closest", "Closest traits"],
-    ...(p.stats ? [["stats", "Stats"] as [Section, string]] : []),
+  // The unexpected connection arrives with step 2; the other sections with step 3.
+  const sections: [Section, string, number][] = [
+    ...(ux ? [["ux", "Unexpected connection", 2] as [Section, string, number]] : []),
+    ["closest", "Closest traits", 3],
+    ["guesses", "Your guesses", 3],
   ];
   const toggle = (k: Section) => {
-    setOpened(true);
+    if (open !== k) setGen((g) => ({ ...g, [k]: (g[k] ?? 0) + 1 }));
     setOpen((o) => (o === k ? null : k));
   };
 
   const body = (k: Section) => {
     if (k === "guesses") return p.guessList;
-    if (k === "stats") return p.stats && <StatsBlock stats={p.stats} today={p.won ? p.guesses.length : null} />;
+    if (k === "ux")
+      return ux && (
+        <div className="unexpected">
+          <div className="ux-line">
+            <span className="ux-name">{ux.name}</span>
+            <span className="ux-rg" style={{ color: rgTextColour(uxRg) }}>{fmtRg(uxRg)}</span>
+          </div>
+          <div className="ux-domain">{DOMAIN_LABELS[ux.domain]}</div>
+          {ux.description && <div className="ux-desc">{ux.description}</div>}
+        </div>
+      );
     return (
       <table className="guesses">
         <thead>
@@ -168,6 +180,7 @@ export default function EndState(p: Props) {
         <Appear on={p.animate} className="end-result">
           <div className="end-label">{result}</div>
           <div className="end-answer">{answer.name}</div>
+          {answer.description && <div className="end-desc">{answer.description}</div>}
           <div className="strip" aria-hidden="true">
             {Array.from({ length: MAX_GUESSES }, (_, i) => (
               <span key={i} className={i < rgs.length ? "sq" : "sq empty"}
@@ -181,35 +194,37 @@ export default function EndState(p: Props) {
         </Appear>
       )}
 
-      {p.stage >= 2 && ux && (
-        <Appear on={p.animate} className="unexpected">
-          <div className="end-sub">Unexpected connection</div>
-          <div className="ux-line">
-            <span className="ux-name">{ux.name}</span>
-            <span className="ux-rg" style={{ color: rgTextColour(uxRg) }}>{fmtRg(uxRg)}</span>
-          </div>
-          <div className="ux-domain">{DOMAIN_LABELS[ux.domain]}</div>
-          {ux.description && <div className="ux-desc">{ux.description}</div>}
+      {/* Daily stats sit under the result and always show */}
+      {p.stage >= 1 && p.stats && (
+        <Appear on={p.animate} className="end-stats">
+          <div className="end-sub">Stats</div>
+          <StatsBlock stats={p.stats} today={p.won ? p.guesses.length : null} />
         </Appear>
       )}
 
-      {p.stage >= 3 && (
-        <Appear on={p.animate} className="accordion">
-          {sections.map(([k, label]) => (
-            <div key={k} className={open === k ? "acc-section open" : "acc-section"}>
-              <button className={open === k ? "quiet on acc-head" : "quiet acc-head"} aria-expanded={open === k}
-                onClick={() => toggle(k)}>
-                <span>{label}</span>
-                <span className="acc-sign" aria-hidden="true">{open === k ? "−" : "+"}</span>
-              </button>
-              {open === k && (
-                <Appear key={k} on={opened} className="acc-body">
-                  {body(k)}
-                </Appear>
-              )}
-            </div>
-          ))}
-        </Appear>
+      {p.stage >= 2 && (
+        <div className="accordion">
+          {sections.filter(([, , at]) => p.stage >= at).map(([k, label]) => {
+            const isOpen = open === k;
+            const cls = `acc-section${isOpen ? " open" : ""}${p.animate ? (prefersReducedMotion() ? " reveal-in reduced" : " reveal-in") : ""}`;
+            const style = p.animate ? ({ "--rv": `${prefersReducedMotion() ? REDUCED_FADE_MS : LABEL_REVEAL_MS}ms` } as CSSProperties) : undefined;
+            return (
+              <div key={k} className={cls} style={style}>
+                <button className={isOpen ? "quiet on acc-head" : "quiet acc-head"} aria-expanded={isOpen} onClick={() => toggle(k)}>
+                  {label}
+                </button>
+                {/* the body slides open and shut; its rows reveal left to right each time it opens */}
+                <div className="acc-clip" aria-hidden={!isOpen}>
+                  <div className="acc-body">
+                    <Appear key={`${k}${gen[k] ?? 0}`} on={isOpen && (gen[k] ?? 0) > 0} className="acc-inner">
+                      {body(k)}
+                    </Appear>
+                  </div>
+                </div>
+              </div>
+            );
+          })}
+        </div>
       )}
     </section>
   );

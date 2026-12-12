@@ -33,20 +33,22 @@ export const REDUCED_FADE_MS = 150;
 // ---- end of game: the win sequence (a loss plays it too). Generous on purpose; tune after play-testing. ----
 /** Step 1: the "?" disc swells and brightens, and the "?" fades. */
 export const WIN_CENTRE_MS = 900;
-/** Step 1: a band of light travels from the centre out to the rg 0 ring, brightening each ring as it passes. */
-export const WIN_RING_PULSE_MS = 1800;
+/** Step 1: a pulse of light runs out along every link on the board, like an action potential down a neurite.
+ * Each link's pulse leaves within the first WIN_PULSE_STAGGER_MS, and the longest takes WIN_PULSE_TRAVEL_MS. */
+export const WIN_PULSE_STAGGER_MS = 600;
+export const WIN_PULSE_TRAVEL_MS = 1200;
+/** Step 1: as the last pulses arrive, the chromosome bands around the rim light up in an uneven cascade. */
+export const BAND_CASCADE_MS = 700; // first band to last band starting
+export const BAND_FLASH_MS = 650; // each band's own flash
 /** Step 1: the answer's name revealed left to right under the centre. */
 export const WIN_NAME_REVEAL_MS = 1400;
 /** Pause after the name, before step 2. */
 export const WIN_NAME_HOLD_MS = 2500;
 /** Step 2: the link out to the unexpected connection (the opening's slow speed). */
 export const CONNECTION_DRAW_MS = 2200;
-/** Step 2: its label: reveal, hold long enough to read the name, rg and one sentence, then fade. */
-export const CONNECTION_LABEL_REVEAL_MS = 1400;
-export const CONNECTION_LABEL_HOLD_MS = 7000;
-export const CONNECTION_LABEL_FADE_MS = 800;
-/** Pause between step 2 and step 3. */
-export const STEP_PAUSE_MS = 1500;
+/** Step 2: its name and rg then show like any guess's label (LABEL_REVEAL_MS, LABEL_HOLD_MS, LABEL_FADE_MS),
+ * while the side panel explains the connection. Then this pause before step 3. */
+export const STEP_PAUSE_MS = 500;
 /** Step 3: each network link's own draw time. */
 export const NETWORK_LINE_DRAW_MS = 1600;
 /** Step 3: from the first network link starting to the last bubble landing. */
@@ -56,26 +58,24 @@ export const NETWORK_FIRST_GAP_MS = 300;
 
 /** When each part of the win sequence starts, in ms from the end of the final guess's own animation. */
 export interface WinTimeline {
-  ring: number; // band of light leaves the centre
+  pulse: number; // the pulses leave the centre
   name: number; // answer's name starts revealing
   result: number; // name fully revealed: the panel's result appears
   connection: number; // step 2: link to the unexpected connection starts
   label: number; // its label starts revealing; the panel's unexpected connection appears
-  labelOut: number; // its label starts fading
   network: number; // step 3 and the panel's accordion
   done: number; // last network bubble has landed
 }
 /** `lead`: time before step 1, e.g. the losing guess's own line and bubble. `drawConnection`: false if the
  * unexpected connection was already on the board, so there is no link to draw. */
 export function winTimeline(lead: number, drawConnection: boolean): WinTimeline {
-  const ring = lead + WIN_CENTRE_MS;
-  const name = ring + WIN_RING_PULSE_MS;
+  const pulse = lead + WIN_CENTRE_MS;
+  const name = pulse + WIN_PULSE_STAGGER_MS + WIN_PULSE_TRAVEL_MS;
   const result = name + WIN_NAME_REVEAL_MS;
   const connection = result + WIN_NAME_HOLD_MS;
   const label = connection + (drawConnection ? CONNECTION_DRAW_MS + POP_MS : 0);
-  const labelOut = label + CONNECTION_LABEL_REVEAL_MS + CONNECTION_LABEL_HOLD_MS;
-  const network = labelOut + CONNECTION_LABEL_FADE_MS + STEP_PAUSE_MS;
-  return { ring, name, result, connection, label, labelOut, network, done: network + NETWORK_TOTAL_MS };
+  const network = label + LABEL_REVEAL_MS + LABEL_HOLD_MS + LABEL_FADE_MS + STEP_PAUSE_MS;
+  return { pulse, name, result, connection, label, network, done: network + NETWORK_TOTAL_MS };
 }
 
 /**

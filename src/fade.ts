@@ -39,3 +39,16 @@ export function useSize(ref: RefObject<HTMLElement>, deps: unknown[] = []): { w:
   }, deps);
   return size;
 }
+
+/**
+ * The hover card's background fade: a soft rounded rectangle that follows the text box (w x h), solid just past it
+ * and fading out over about FADE_PX, so it reads as a patch of background rather than an oval over a busy board.
+ * Positions are relative to the box's top-left.
+ */
+export function cardFade(w: number, h: number): CSSProperties {
+  const pad = 6;
+  return {
+    position: "absolute", left: -pad, top: -pad, width: w + 2 * pad, height: h + 2 * pad, borderRadius: 2 * pad,
+    background: "var(--bg)", boxShadow: `0 0 ${FADE_PX}px ${FADE_PX / 2}px var(--bg)`,
+  };
+}

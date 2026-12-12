@@ -248,7 +248,7 @@ export function Game({ data }: { data: Data }) {
     unexpectedId !== null && (anchorIds.has(unexpectedId) || guesses.includes(unexpectedId) || hintRelatives.includes(unexpectedId));
   // A loss waits for the 15th guess's own line and bubble before step 1.
   const timeline = useMemo(() => winTimeline(won ? 0 : GUESS_DRAW_MS + POP_MS, !uxOnBoard), [won, uxOnBoard]);
-  // The side panel fills in step with the board: 0 nothing, 1 result, 2 + unexpected connection, 3 + accordion.
+  // The side panel fills in step with the board: 0 nothing, 1 result and stats, 2 + unexpected connection, 3 + the rest.
   const [panelStage, setPanelStage] = useState(3);
   useEffect(() => {
     if (endMode !== "play") {

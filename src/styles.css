@@ -179,16 +179,21 @@ aside { flex: 0 0 360px; display: flex; flex-direction: column; gap: 28px; paddi
 .m-win-halo { animation: m-win-halo var(--dur) ease-in-out var(--d) both; }
 @keyframes m-win-halo { 0%, 100% { fill-opacity: 0.16; } 55% { fill-opacity: 0.45; } }
 .m-win-q { animation: m-out var(--dur) ease-in var(--d) both; }
-/* a band of light from the centre out to the rg 0 ring; each ring brightens as it passes */
-.m-win-band { transform-box: view-box; opacity: 0; animation: m-win-band var(--dur) linear var(--d) both; }
-@keyframes m-win-band { 0% { transform: scale(0.05); opacity: 0; } 12% { opacity: 1; } 82% { opacity: 1; }
-  100% { transform: scale(1); opacity: 0; } }
-.m-win-ring { animation: m-win-ring var(--dur) ease-in-out var(--d); }
-@keyframes m-win-ring { 40% { stroke: var(--ink); } }
+/* a pulse runs out along each link: a short bright dash travelling from the centre to the bubble (pathLength 1) */
+.m-win-pulse { stroke-dasharray: var(--seg) 3; stroke-dashoffset: calc(var(--seg) + 0.02); opacity: 0;
+  animation: m-win-pulse var(--dur) cubic-bezier(0.45, 0.05, 0.75, 0.95) var(--d) both; }
+@keyframes m-win-pulse { 0% { stroke-dashoffset: calc(var(--seg) + 0.02); opacity: 1; }
+  92% { opacity: 1; } 100% { stroke-dashoffset: -1; opacity: 0; } }
+/* each bubble flickers brighter as its pulse arrives */
+.m-win-flicker { opacity: 0; animation: m-win-flicker 520ms steps(1, end) var(--d) both; }
+@keyframes m-win-flicker { 0% { opacity: 0.7; } 14% { opacity: 0.25; } 26% { opacity: 0.8; } 44% { opacity: 0.4; }
+  62% { opacity: 0.55; } 78% { opacity: 0.2; } 100% { opacity: 0; } }
+/* then the chromosome bands light up in an uneven cascade, as if just stained */
+.m-win-stain { opacity: 0; animation: m-win-stain var(--dur) ease-out var(--d) both; }
+@keyframes m-win-stain { 0% { opacity: 0; } 12% { opacity: 0.55; } 30% { opacity: 0.25; } 46% { opacity: 0.42; }
+  100% { opacity: 0; } }
 /* the answer's name under the centre (same type and halo as the caption) */
 .b-answer { z-index: 3; }
-/* step 2: the unexpected connection's label is laid out like the hover card */
-.card.ux-card { display: flex; }
 .reveal.reduced { -webkit-mask-image: none; mask-image: none;
   animation: m-in var(--rv) ease var(--d) both, m-out var(--fd) ease var(--fo) forwards; }
 @keyframes m-in { from { opacity: 0; } to { opacity: 1; } }
@@ -246,18 +251,26 @@ table.guesses { width: 100%; border-collapse: collapse; }
 .guesses tr td:last-child, .guesses tr th:last-child { padding-right: 6px; }
 
 /* ---- end state ---- */
-/* end screen: the result, the unexpected connection, then tabs; only the tab's own content ever scrolls */
+/* end screen: the result and stats, then an accordion; only the open section's rows ever scroll */
 .end { display: flex; flex-direction: column; gap: 18px; flex: 1 1 auto; min-height: 0; }
 .end-result { display: flex; flex-direction: column; gap: 10px; }
 /* accordion: one section open at a time; only the open section's rows can scroll */
 .accordion { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; border-top: 1px solid var(--line); }
-.acc-section { display: flex; flex-direction: column; min-height: 0; border-bottom: 1px solid var(--line); }
-.acc-section.open { flex: 1 1 auto; }
-button.acc-head { display: flex; justify-content: space-between; align-items: baseline; width: 100%; padding: 9px 0;
-  text-align: left; }
-.acc-sign { font-size: 15px; letter-spacing: 0; line-height: 1; }
-.acc-body { min-height: 0; overflow-y: auto; scrollbar-width: none; padding-bottom: 10px; }
+/* a section is its header plus a body that slides between no height and its rows' height (grid 0fr <-> 1fr), so
+   when one opens as another closes, the space passes smoothly from one to the other. The open one shrinks to fit. */
+.acc-section { --acc-ms: 320ms; flex: 0 1 auto; min-height: 37px; display: flex; flex-direction: column;
+  overflow: hidden; border-bottom: 1px solid var(--line); }
+button.acc-head { flex: 0 0 auto; display: block; width: 100%; height: 37px; padding: 0; text-align: left; }
+.acc-clip { flex: 0 1 auto; min-height: 0; display: grid; grid-template-rows: 0fr; opacity: 0; visibility: hidden;
+  transition: grid-template-rows var(--acc-ms) cubic-bezier(0.4, 0, 0.2, 1), opacity calc(var(--acc-ms) * 0.7) ease,
+    visibility 0s linear var(--acc-ms); }
+.acc-section.open .acc-clip { grid-template-rows: 1fr; opacity: 1; visibility: visible;
+  transition: grid-template-rows var(--acc-ms) cubic-bezier(0.4, 0, 0.2, 1), opacity var(--acc-ms) ease, visibility 0s; }
+.acc-body { min-height: 0; overflow-y: auto; scrollbar-width: none; }
 .acc-body::-webkit-scrollbar { display: none; }
+.acc-inner { padding-bottom: 12px; }
+@media (prefers-reduced-motion: reduce) { .acc-section { --acc-ms: 0ms; } }
+.end-desc { font-size: 13px; color: var(--ink-dim); letter-spacing: 0.04em; line-height: 1.35; }
 .ux-desc { font-size: 13px; color: var(--ink-dim); letter-spacing: 0.04em; line-height: 1.35; margin-top: 4px; }
 .end-label, .end-sub { font-size: 13px; letter-spacing: 0.12em; color: var(--ink-dim); }
 .end-sub { margin-bottom: 4px; }
@@ -273,7 +286,7 @@ button.acc-head { display: flex; justify-content: space-between; align-items: ba
 .ux-rg { font-variant-numeric: tabular-nums; }
 .ux-domain { font-size: 13px; letter-spacing: 0.12em; color: var(--ink-dim); }
 /* local stats, Daily only */
-.stats { padding-top: 14px; }
+.stats { padding-top: 4px; }
 .stats-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 18px; }
 .stat-n { font-family: "DM Serif Display", serif; font-size: 28px; line-height: 1.1; font-variant-numeric: tabular-nums; }
 .stat-k { font-size: 11px; letter-spacing: 0.12em; color: var(--ink-dim); line-height: 1.25; }
