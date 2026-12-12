@@ -60,13 +60,12 @@ header { flex: 0 0 auto; display: flex; flex-wrap: wrap; align-items: flex-end; 
 .wordmark { font-family: "DM Serif Display", serif; font-size: 48px; line-height: 1; margin: 0; letter-spacing: 0;
   text-transform: none; padding-bottom: 0.18em; }
 .wordmark .sub-g { font-size: 0.58em; vertical-align: -0.34em; line-height: 0; margin: 0 0.06em 0 0.04em; }
-/* DAILY / PRACTICE: small capitals on the title's baseline; the active one is --ink and underlined */
+/* DAILY / PRACTICE: small capitals on the title's baseline; the active one is --ink */
 .title { display: flex; align-items: baseline; gap: 18px; flex-wrap: wrap; }
 .modes { display: flex; gap: 14px; }
-button.mode { font-size: 13px; letter-spacing: 0.12em; color: var(--ink-dim); border-bottom: none; padding: 0;
-  text-underline-offset: 4px; text-decoration-thickness: 1px; }
+button.mode { font-size: 13px; letter-spacing: 0.12em; color: var(--ink-dim); border-bottom: none; padding: 0; }
 button.mode:hover:not(:disabled) { background: none; color: var(--ink); }
-button.mode.on { color: var(--ink); text-decoration: underline; }
+button.mode.on { color: var(--ink); }
 .header-right { margin-left: auto; display: flex; align-items: baseline; gap: 18px; }
 button.help { font-family: "DM Serif Display", serif; font-size: 22px; color: var(--ink-dim); text-decoration: none;
   padding: 0 4px; line-height: 1; }
@@ -134,6 +133,8 @@ aside { flex: 0 0 360px; display: flex; flex-direction: column; gap: 28px; paddi
   animation: m-sweep var(--rv) ease-out calc(var(--hf) * 0.5) both; }
 .card.card-in.reduced { -webkit-mask-image: none; mask-image: none; animation: m-in var(--rv) ease both; }
 .card.card-in.closing { -webkit-mask-image: none; mask-image: none; animation: m-out var(--ho) ease-in forwards; }
+/* small boards only: a starting bubble the caption couldn't avoid is drawn over it */
+.caption-lift { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 4; overflow: visible; }
 .card-lift { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 6; overflow: visible; }
 .card { position: absolute; z-index: 7; width: max-content; max-width: min(240px, calc(50% - 24px)); pointer-events: none; font-size: 13px; letter-spacing: 0.12em;
   color: var(--ink-dim); display: flex; flex-direction: column; gap: 2px; }
@@ -219,7 +220,6 @@ table.guesses { width: 100%; border-collapse: collapse; }
 .guesses tbody tr:focus-visible td { background: var(--surface); }
 .guesses tr td:first-child, .guesses tr th:first-child { padding-left: 6px; }
 .guesses tr td:last-child, .guesses tr th:last-child { padding-right: 6px; }
-@media (max-width: 380px) { .guesses .rank-of { display: none; } }
 
 /* ---- end state ---- */
 .end { display: flex; flex-direction: column; gap: 10px; }

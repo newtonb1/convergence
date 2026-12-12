@@ -52,7 +52,8 @@ const END_DOT_PX = 3.2; // end of game: every other concept
 const LABEL_PX = 13;
 const CARD_GAP_PX = 16;
 const CAPTION = ["The closer to the centre,", "the more genes in common."];
-const CAPTION_GAP_PX = 34; // from the centre disc's middle down to the caption's first baseline
+const CAPTION_NARROW = ["The closer", "to the centre,", "the more genes", "in common."]; // when the wide one can't fit
+const CAPTION_GAP_PX = 34; // from the centre disc's middle down to the caption's first baseline, if nothing is in the way
 
 function wrap(text: string, width: number, maxLines: number): string[] {
   const lines: string[] = [];
@@ -354,6 +355,43 @@ export default function Board(p: Props) {
 
   const dropLabel = (key: string) => setLabels((prev) => prev.filter((l) => l.key !== key));
 
+  // The caption sits under the centre, as close as it can without covering a starting trait's bubble. It tries
+  // the two-line form, then a narrower four-line one, stepping down and then sideways past any bubble in its way,
+  // and stays inside the rg 0 ring. (Links may still pass under it.) If nothing is clear, which happens only on
+  // small boards, it takes the spot covering fewest bubbles and those bubbles are drawn over it.
+  const captionBoxes = (lines: string[], gap: number, dx: number): Box[] => {
+    const cs = px(captionPx);
+    return lines.map((ln, i) => {
+      const w = measure(ln.toUpperCase(), cs, 0.04) * 1.08;
+      const base = CY + gap + i * cs * 1.2;
+      return { x0: CX + dx - w / 2 - px(6), x1: CX + dx + w / 2 + px(6), y0: base - cs * 0.85, y1: base + cs * 0.25 };
+    });
+  };
+  const captionAt = useMemo(() => {
+    const r = px(BUBBLE_PX + 4);
+    const cs = px(captionPx);
+    const bubbles = p.anchors.map((a) => ({ id: a.id, xy: pos(a.id) }));
+    const covered = (bx: Box[]) =>
+      bubbles.filter(({ xy: [x, y] }) => bx.some((b) => x > b.x0 - r && x < b.x1 + r && y > b.y0 - r && y < b.y1 + r)).map((b) => b.id);
+    let best = { lines: CAPTION, gap: px(CAPTION_GAP_PX), dx: 0, covered: [] as number[] };
+    let fewest = Infinity;
+    search: for (const lines of [CAPTION, CAPTION_NARROW]) {
+      const last = R_ZERO - px(4) - cs * ((lines.length - 1) * 1.2 + 0.25);
+      for (const k of [0, -1, 1, -2, 2, -3, 3, -4, 4]) {
+        const dx = k * px(16);
+        for (let gap = px(CAPTION_GAP_PX); gap <= last; gap += px(4)) {
+          const bx = captionBoxes(lines, gap, dx);
+          if (bx.some((b) => b.x0 < vb.x || b.x1 > vb.x + vb.w)) continue;
+          const c = covered(bx);
+          if (c.length < fewest) [best, fewest] = [{ lines, gap, dx, covered: c }, c.length];
+          if (c.length === 0) break search;
+        }
+      }
+    }
+    return best;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [p.anchors, p.answerId, p.scale, p.data, size, captionPx, fontsReady]);
+
   // ---- revealed label layout: never over other text or another bubble ----
   const placed = useMemo(() => {
     const reqs: LabelReq[] = labels
@@ -379,14 +417,7 @@ export default function Board(p: Props) {
       const base = CY + px(48) + i * px(26);
       boxes.push({ x0: CX - w / 2, x1: CX + w / 2, y0: base - centreSize * 0.8, y1: base + centreSize * 0.15 });
     });
-    if (caption) {
-      CAPTION.forEach((ln, i) => {
-        const cs = px(captionPx);
-        const w = measure(ln.toUpperCase(), cs, 0.04) * 1.08;
-        const base = CY + px(CAPTION_GAP_PX) + i * cs * 1.2;
-        boxes.push({ x0: CX - w / 2 - px(6), x1: CX + w / 2 + px(6), y0: base - cs * 0.85, y1: base + cs * 0.25 });
-      });
-    }
+    if (caption) boxes.push(...captionBoxes(captionAt.lines, captionAt.gap, captionAt.dx));
     // the axis along the top spoke
     boxes.push({ x0: CX - px(20), x1: CX + px(20), y0: CY - R_ZERO - axisSize * 2.3, y1: CY - radius(0.75, p.scale) + px(10) });
     const arcs: ArcRegion[] = DOMAINS.map((d) => {
@@ -411,7 +442,7 @@ export default function Board(p: Props) {
     });
     return new Map(list.map((l) => [l.key, l]));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [labels, caption, p.anchors, p.guesses, p.hintRelatives, p.answerId, p.scale, p.data, size, showAll, fontsReady]);
+  }, [labels, caption, captionAt, p.anchors, p.guesses, p.hintRelatives, p.answerId, p.scale, p.data, size, showAll, fontsReady]);
 
   // ---- links and bubbles ----
   const bubbleHandlers = (id: number, focusable: boolean) => ({
@@ -677,15 +708,23 @@ export default function Board(p: Props) {
 
         {/* the opening line, large and under the centre, where the eye already is */}
         {caption && (() => {
-          const [cx, cy] = toPx(CX, CY);
+          const [cx, cy] = toPx(CX + captionAt.dx, CY + captionAt.gap);
           return (
             <div key={caption.key} className={reduced ? "reveal b-caption reduced" : "reveal b-caption"}
-              style={{ ...revealStyle(caption, reduced), left: cx, top: cy + CAPTION_GAP_PX, fontSize: captionPx }}
+              style={{ ...revealStyle(caption, reduced), left: cx, top: cy, fontSize: captionPx }}
               onAnimationEnd={(e) => isExit(e.animationName) && setCaption(null)}>
-              {CAPTION.map((ln) => <div key={ln}>{ln}</div>)}
+              {captionAt.lines.map((ln) => <div key={ln}>{ln}</div>)}
             </div>
           );
         })()}
+        {caption && captionAt.covered.length > 0 && (
+          <svg className="caption-lift" viewBox={`${vb.x} ${vb.y} ${vb.w} ${vb.h}`} preserveAspectRatio="xMidYMid meet" aria-hidden="true">
+            {captionAt.covered.map((id) => {
+              const [x, y] = pos(id);
+              return <circle key={id} cx={x} cy={y} r={px(BUBBLE_PX)} fill={fillOf(id)} />;
+            })}
+          </svg>
+        )}
 
         {/* hover card: a --bg fade, then the hovered bubble and link above it, then the text */}
         {focus !== null && card && (() => {

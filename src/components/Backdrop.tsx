@@ -200,7 +200,8 @@ export default function Backdrop() {
     const power1 = bundle("power1", cubic([-60, 880], [360, 1010], [780, 760], [1520, 900]), 4);
     const power3 = bundle("power3", cubic([-60, 520], [120, 640], [260, 420], [430, 1080]), 3);
     // The neurite's cell body sits in the top-right corner; its axon is the thin red line running down.
-    const soma: Pt = [1352, 96];
+    // Low enough that a wide window (which crops the top of this viewBox) still shows it below the header.
+    const soma: Pt = [1352, 175];
     const red = strand(cubic(soma, [1300, 340], [1450, 560], [1330, 1080]), wobble("red", 6));
     const dendrites = neurite("neurite", soma[0], soma[1], [-2.6, -1.9, -0.9, 0.2, 2.75]);
     const vessel = vessels("angio", [

@@ -27,7 +27,7 @@ export default function GuessList({ data, answerId, guesses, anchors, hintRelati
           <th className="sw" aria-hidden="true" />
           <th className="name">Trait</th>
           <th className="rg"><Rg /></th>
-          <th className="rank">Rank<span className="rank-of"> of {ranking.total}</span></th>
+          <th className="rank">Rank</th>
         </tr>
       </thead>
       <tbody>
