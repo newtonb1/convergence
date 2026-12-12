@@ -22,11 +22,11 @@ export const SOUND = {
   CLICK_LEVEL: 0.32,
   CLICK_LEVEL_JITTER: 0.6, // each click is up to this much quieter, at random
   CRACKLE_RG_FULL: 0.9, // |rg| at which a line has its most neurons, firing fastest
-  CLICK_POS_FREQ_LOW: 2000, // band-pass centre for positive rg, from rg 0...
-  CLICK_POS_FREQ_HIGH: 5000, // ...to rg CRACKLE_RG_FULL
-  CLICK_NEG_FREQ_LOW: 600, // duller band for negative rg
-  CLICK_NEG_FREQ_HIGH: 1500,
-  CLICK_Q: 3.5,
+  CLICK_POS_FREQ_LOW: 1200, // band-pass centre for positive rg, from rg 0...
+  CLICK_POS_FREQ_HIGH: 3000, // ...to rg CRACKLE_RG_FULL
+  CLICK_NEG_FREQ_LOW: 400, // duller band for negative rg
+  CLICK_NEG_FREQ_HIGH: 900,
+  CLICK_Q: 1.8, // low enough that clicks stay dry ticks; a high Q rings, which turns bursts wet and squelchy
   NEURONS_MIN: 3, // neurons per line near rg 0...
   NEURONS_MAX: 10, // ...rising in proportion to |rg| up to this at CRACKLE_RG_FULL
   NEURON_RATE_LOW: 6, // clicks a second from each neuron near rg 0...
@@ -34,7 +34,7 @@ export const SOUND = {
   NEURON_SPREAD_OCT: 0.6, // each neuron's band sits up to this many octaves either side of the line's centre
   NEURON_PAN_SPREAD: 0.35, // and this far either side of the line's pan
   BURST_MEAN: 3, // a neuron fires in short bursts of about this many clicks...
-  BURST_GAP_MS: [2, 7] as [number, number], // ...this far apart
+  BURST_GAP_MS: [4, 11] as [number, number], // ...this far apart (closer runs together into a wet buzz)
   VOLLEY_RATE_LOW: 2, // volleys a second near rg 0, when several neurons fire together, as a group does...
   VOLLEY_RATE_HIGH: 7, // ...up to this at CRACKLE_RG_FULL
   VOLLEY_JOIN: 0.6, // chance each neuron joins a volley
