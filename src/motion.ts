@@ -14,8 +14,15 @@ export const POP_MS = 300;
 export const LABEL_REVEAL_MS = 700;
 /** Time a label stays fully visible. */
 export const LABEL_HOLD_MS = 2500;
-/** Label fade-out. */
-export const LABEL_FADE_MS = 400;
+/** Label exit: the reveal run backwards, so the text unwrites from its end to its start. */
+export const LABEL_FADE_MS = 600;
+/** The opening line "The closer to the centre…": reveals once the last starting trait has landed, then holds. */
+export const CAPTION_HOLD_MS = 3800;
+/** Hover card: the background fade comes up, then the text reveals left to right like a label. */
+export const HOVER_FADE_MS = 200;
+export const HOVER_REVEAL_MS = 320;
+/** Hover card closing: everything fades out together. */
+export const HOVER_OUT_MS = 160;
 /** Guesses from earlier in a game in progress fade in once the starting traits have landed. */
 export const RESTORE_FADE_MS = 400;
 /** Under prefers-reduced-motion: no drawing, pop or sweep; labels just fade in and out this fast. */

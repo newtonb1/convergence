@@ -36,7 +36,7 @@ export const DOMAIN_LABELS: Record<Domain, string> = {
   "Pain & general health": "Pain & health",
   "Lung function": "Lung",
   "Immune & allergy": "Immune",
-  "Heart & blood pressure": "Heart & BP",
+  "Heart & blood pressure": "Cardiovascular",
   "Lipids & metabolism": "Metabolism",
   "Blood cells": "Blood cells",
   "Body size": "Body size",

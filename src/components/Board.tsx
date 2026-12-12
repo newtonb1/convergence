@@ -7,7 +7,7 @@ import {
 } from "../geometry";
 import { measure, placeLabels, type ArcRegion, type Box, type LabelReq } from "../labels";
 import {
-  DRAW_EASE, GUESS_DRAW_MS, LABEL_FADE_MS, LABEL_HOLD_MS, LABEL_REVEAL_MS, OPENING_DRAW_MS, OPENING_JITTER_MS,
+  CAPTION_HOLD_MS, DRAW_EASE, GUESS_DRAW_MS, HOVER_FADE_MS, HOVER_OUT_MS, HOVER_REVEAL_MS, LABEL_FADE_MS, LABEL_HOLD_MS, LABEL_REVEAL_MS, OPENING_DRAW_MS, OPENING_JITTER_MS,
   OPENING_STAGGER_MS, POP_EASE, POP_MS, REDUCED_FADE_MS, RESTORE_FADE_MS, prefersReducedMotion,
 } from "../motion";
 import { rgOf, rngFrom, type Ranking } from "../puzzle";
@@ -40,6 +40,9 @@ const DOMAIN_MAX_PX = 13;
 const DOMAIN_PX_PER_BOARD_PX = 13 / 800; // domain names scale with the board's rendered width
 const IDEO_THICK = 12;
 const LINK_BEND = 30; // max sideways offset of a link's control point
+const LINK_STEP = 3; // board units between the points a link is drawn through
+/** A link's wobble: [amplitude, wavelength] in board units, from a slow sway down to a fine tremor. */
+const LINK_WOBBLE: [number, number][] = [[1.6, 38], [0.8, 13], [0.45, 5.5]];
 const END_LINK_MIN = 0.25; // end of game: concepts at |rg| >= this get a faint link
 const BOARD_R = 425; // board units around the centre covered by the ring and domain names
 const BUBBLE_PX = 7; // radius of every bubble
@@ -47,7 +50,8 @@ const HIT_PX = 12; // radius of a bubble's pointer target
 const END_DOT_PX = 3.2; // end of game: every other concept
 const LABEL_PX = 13;
 const CARD_GAP_PX = 16;
-const CAPTION = "The closer to the centre, the more genes in common.";
+const CAPTION = ["The closer to the centre,", "the more genes in common."];
+const CAPTION_GAP_PX = 34; // from the centre disc's middle down to the caption's first baseline
 
 function wrap(text: string, width: number, maxLines: number): string[] {
   const lines: string[] = [];
@@ -86,15 +90,50 @@ function ideogramBands(domain: string, a0: number, a1: number) {
   return bands;
 }
 
-/** A loose quadratic from the centre to (x, y), bent sideways by a seeded amount. The rough filter does the rest. */
+/**
+ * A loose quadratic from the centre to (x, y), bent sideways by a seeded amount, then roughened by a seeded
+ * wobble along its length (three frequencies, damped at both ends so it still meets the centre and the
+ * bubble). The wobble is drawn into the path itself rather than added by a displacement filter, which tore
+ * thin strokes into broken, blocky pieces.
+ */
 function linkPath(id: number, x: number, y: number): string {
-  const off = (rngFrom(`link:${id}`)() * 2 - 1) * LINK_BEND;
+  const rand = rngFrom(`link:${id}`);
+  const off = (rand() * 2 - 1) * LINK_BEND;
   const dx = x - CX;
   const dy = y - CY;
   const len = Math.hypot(dx, dy) || 1;
   const mx = CX + dx / 2 - (dy / len) * off;
   const my = CY + dy / 2 + (dx / len) * off;
-  return `M${CX},${CY} Q${mx.toFixed(1)},${my.toFixed(1)} ${x.toFixed(1)},${y.toFixed(1)}`;
+  const ph = [rand(), rand(), rand()].map((v) => v * Math.PI * 2);
+  const n = Math.max(6, Math.round(len / LINK_STEP));
+  const pts: [number, number][] = [];
+  for (let i = 0; i <= n; i++) {
+    const t = i / n;
+    const u = 1 - t;
+    const px0 = u * u * CX + 2 * u * t * mx + t * t * x;
+    const py0 = u * u * CY + 2 * u * t * my + t * t * y;
+    let tx = 2 * u * (mx - CX) + 2 * t * (x - mx);
+    let ty = 2 * u * (my - CY) + 2 * t * (y - my);
+    const tl = Math.hypot(tx, ty) || 1;
+    tx /= tl;
+    ty /= tl;
+    const sAt = t * len;
+    const env = Math.min(1, t * 6, (1 - t) * 10);
+    const w = env * LINK_WOBBLE.reduce((acc, [amp, wl], k) => acc + amp * Math.sin((2 * Math.PI * sAt) / wl + ph[k]), 0);
+    pts.push([px0 - ty * w, py0 + tx * w]);
+  }
+  // Catmull-Rom through the points, as cubic Béziers: smooth, with no corners.
+  let d = `M${pts[0][0].toFixed(1)},${pts[0][1].toFixed(1)}`;
+  for (let i = 0; i < pts.length - 1; i++) {
+    const p0 = pts[Math.max(0, i - 1)];
+    const p1 = pts[i];
+    const p2 = pts[i + 1];
+    const p3 = pts[Math.min(pts.length - 1, i + 2)];
+    const c1 = [p1[0] + (p2[0] - p0[0]) / 6, p1[1] + (p2[1] - p0[1]) / 6];
+    const c2 = [p2[0] - (p3[0] - p1[0]) / 6, p2[1] - (p3[1] - p1[1]) / 6];
+    d += ` C${c1[0].toFixed(1)},${c1[1].toFixed(1)} ${c2[0].toFixed(1)},${c2[1].toFixed(1)} ${p2[0].toFixed(1)},${p2[1].toFixed(1)}`;
+  }
+  return d;
 }
 
 // ---- motion ------------------------------------------------------------------
@@ -134,6 +173,8 @@ function makeOpening(key: string, anchors: Anchor[], existing: string[], reduced
 }
 
 const ms = (n: number) => `${Math.round(n)}ms`;
+/** A label's last animation: the reverse sweep, or the plain fade under reduced motion. */
+const isExit = (name: string) => name === "m-unsweep" || name === "m-out";
 
 function linkAnim(a: Anim): { className?: string; style?: CSSProperties; pathLength?: number; strokeDasharray?: number } {
   if (a.kind === "draw")
@@ -265,10 +306,10 @@ export default function Board(p: Props) {
 
   const [labels, setLabels] = useState<Reveal[]>([]);
   const [caption, setCaption] = useState<Reveal | null>(null);
-  const revealIn = reduced ? REDUCED_FADE_MS : LABEL_REVEAL_MS;
+  const captionPx = Math.max(16, Math.min(24, boardPx * 0.028));
 
-  // Opening: each starting trait's label reveals once its bubble lands; the caption reveals with the first
-  // and fades with the last.
+  // Opening: each starting trait's label reveals once its bubble lands; then the caption reveals under the
+  // centre, once the last one has landed, and holds a little longer than the labels.
   useEffect(() => {
     const now = performance.now() - op.t0;
     const ls = p.anchors.map((a) => ({
@@ -278,11 +319,10 @@ export default function Board(p: Props) {
       hold: LABEL_HOLD_MS,
     }));
     setLabels(ls);
-    if (ls.length) {
-      const first = Math.min(...ls.map((l) => l.delay));
-      const lastOut = Math.max(...ls.map((l) => l.delay + revealIn + l.hold));
-      setCaption({ key: `cap${openingKey}`, id: null, delay: first, hold: Math.max(0, lastOut - first - revealIn) });
-    } else setCaption(null);
+    // A finished game shows the answer under the centre instead, so it skips the caption.
+    if (ls.length && !showAll)
+      setCaption({ key: `cap${openingKey}`, id: null, delay: Math.max(...ls.map((l) => l.delay)), hold: CAPTION_HOLD_MS });
+    else setCaption(null);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [openingKey]);
 
@@ -324,6 +364,14 @@ export default function Board(p: Props) {
       const base = CY + px(48) + i * px(26);
       boxes.push({ x0: CX - w / 2, x1: CX + w / 2, y0: base - centreSize * 0.8, y1: base + centreSize * 0.15 });
     });
+    if (caption) {
+      CAPTION.forEach((ln, i) => {
+        const cs = px(captionPx);
+        const w = measure(ln.toUpperCase(), cs, 0.04) * 1.08;
+        const base = CY + px(CAPTION_GAP_PX) + i * cs * 1.2;
+        boxes.push({ x0: CX - w / 2 - px(6), x1: CX + w / 2 + px(6), y0: base - cs * 0.85, y1: base + cs * 0.25 });
+      });
+    }
     // the axis along the top spoke
     boxes.push({ x0: CX - px(20), x1: CX + px(20), y0: CY - R_ZERO - axisSize * 2.3, y1: CY - radius(0.75, p.scale) + px(10) });
     const arcs: ArcRegion[] = DOMAINS.map((d) => {
@@ -348,7 +396,7 @@ export default function Board(p: Props) {
     });
     return new Map(list.map((l) => [l.key, l]));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [labels, p.anchors, p.guesses, p.hintRelatives, p.answerId, p.scale, p.data, size, showAll, fontsReady]);
+  }, [labels, caption, p.anchors, p.guesses, p.hintRelatives, p.answerId, p.scale, p.data, size, showAll, fontsReady]);
 
   // ---- links and bubbles ----
   const bubbleHandlers = (id: number, focusable: boolean) => ({
@@ -383,7 +431,7 @@ export default function Board(p: Props) {
     const [x, y] = pos(id);
     return (
       <path key={key} d={linkPath(id, x, y)} stroke={s.stroke} strokeOpacity={s.opacity} strokeWidth={px(s.width)}
-        {...linkAnim(anim)} />
+        visibility={key !== "lift" && id === focus ? "hidden" : undefined} {...linkAnim(anim)} />
     );
   };
   const fillOf = (id: number) => (p.hintRelatives.includes(id) ? ochre : rgColour(rgFor(id)));
@@ -392,7 +440,8 @@ export default function Board(p: Props) {
     return (
       <g key={key} className="bubble" {...bubbleHandlers(id, true)}>
         <circle cx={x} cy={y} r={px(HIT_PX)} fill="transparent" />
-        <circle cx={x} cy={y} r={px(BUBBLE_PX)} fill={fillOf(id)} {...bubbleAnim(anim)} />
+        <circle cx={x} cy={y} r={px(BUBBLE_PX)} fill={fillOf(id)} visibility={id === focus ? "hidden" : undefined}
+          {...bubbleAnim(anim)} />
       </g>
     );
   };
@@ -403,7 +452,28 @@ export default function Board(p: Props) {
     p.focusId !== p.answerId &&
     p.data.byId.has(p.focusId) &&
     (showAll || p.anchors.some((a) => a.id === p.focusId) || shownGuesses.includes(p.focusId) || p.hintRelatives.includes(p.focusId));
-  const focus = focusOnBoard ? p.focusId! : null;
+  const wanted = focusOnBoard ? p.focusId! : null;
+  // The card stays up briefly after the pointer leaves, so it can fade out instead of vanishing.
+  const [focus, setFocus] = useState<number | null>(null);
+  const [closing, setClosing] = useState(false);
+  useEffect(() => {
+    if (wanted !== null) {
+      setFocus(wanted);
+      setClosing(false);
+      return;
+    }
+    setClosing(true);
+    const t = window.setTimeout(() => {
+      setFocus(null);
+      setClosing(false);
+    }, reduced ? REDUCED_FADE_MS : HOVER_OUT_MS);
+    return () => window.clearTimeout(t);
+  }, [wanted, reduced]);
+  const hoverVars = {
+    "--hf": ms(reduced ? REDUCED_FADE_MS : HOVER_FADE_MS),
+    "--rv": ms(reduced ? REDUCED_FADE_MS : HOVER_REVEAL_MS),
+    "--ho": ms(reduced ? REDUCED_FADE_MS : HOVER_OUT_MS),
+  } as CSSProperties;
   const [card, setCard] = useState<{ left: number; top: number; w: number; h: number } | null>(null);
   useLayoutEffect(() => {
     const el = cardRef.current;
@@ -526,7 +596,7 @@ export default function Board(p: Props) {
           </g>
 
           {/* links from the centre: solid rough lines */}
-          <g filter="url(#rough)" fill="none" strokeLinecap="round" pointerEvents="none">
+          <g fill="none" strokeLinecap="round" strokeLinejoin="round" pointerEvents="none">
             {showAll &&
               p.data.traits.map((t) =>
                 p.anchors.some((a) => a.id === t.id) || p.guesses.includes(t.id) || p.hintRelatives.includes(t.id)
@@ -547,7 +617,7 @@ export default function Board(p: Props) {
               return (
                 <g key={`all${t.id}`} {...bubbleHandlers(t.id, false)}>
                   <circle cx={x} cy={y} r={px(END_DOT_PX)} fill={rgColour(rgFor(t.id))} stroke={tk("--bg")}
-                    strokeWidth={1.2} vectorEffect="non-scaling-stroke" />
+                    strokeWidth={1.2} vectorEffect="non-scaling-stroke" visibility={t.id === focus ? "hidden" : undefined} />
                 </g>
               );
             })}
@@ -583,21 +653,34 @@ export default function Board(p: Props) {
           };
           return (
             <div key={`${op.key}|${l.key}`} className={reduced ? "reveal b-reveal reduced" : "reveal b-reveal"} style={style}
-              aria-hidden="true" onAnimationEnd={(e) => e.animationName === "m-out" && dropLabel(l.key)}>
+              aria-hidden="true" onAnimationEnd={(e) => isExit(e.animationName) && dropLabel(l.key)}>
               {pl.name}
               <span className="b-reveal-rg" style={{ color: rgTextColour(rgFor(l.id)) }}>{fmtRg(rgFor(l.id))}</span>
             </div>
           );
         })}
 
+        {/* the opening line, large and under the centre, where the eye already is */}
+        {caption && (() => {
+          const [cx, cy] = toPx(CX, CY);
+          return (
+            <div key={caption.key} className={reduced ? "reveal b-caption reduced" : "reveal b-caption"}
+              style={{ ...revealStyle(caption, reduced), left: cx, top: cy + CAPTION_GAP_PX, fontSize: captionPx }}
+              onAnimationEnd={(e) => isExit(e.animationName) && setCaption(null)}>
+              {CAPTION.map((ln) => <div key={ln}>{ln}</div>)}
+            </div>
+          );
+        })()}
+
         {/* hover card: a --bg fade, then the hovered bubble and link above it, then the text */}
         {focus !== null && card && (() => {
           const f = fadeLayer(card.w, card.h);
-          return <div className="card-fade" style={{ ...f, left: card.left + (f.left as number), top: card.top + (f.top as number) }} />;
+          return <div key={`f${focus}`} className={closing ? "card-fade closing" : "card-fade"}
+            style={{ ...f, ...hoverVars, left: card.left + (f.left as number), top: card.top + (f.top as number) }} />;
         })()}
         {focus !== null && card && (
           <svg className="card-lift" viewBox={`${vb.x} ${vb.y} ${vb.w} ${vb.h}`} preserveAspectRatio="xMidYMid meet" aria-hidden="true">
-            <g filter="url(#rough)" fill="none" strokeLinecap="round">{link("lift", focus, { kind: "none" })}</g>
+            <g fill="none" strokeLinecap="round" strokeLinejoin="round">{link("lift", focus, { kind: "none" })}</g>
             {(() => {
               const [x, y] = pos(focus);
               const onBoard = p.anchors.some((a) => a.id === focus) || shownGuesses.includes(focus) || p.hintRelatives.includes(focus);
@@ -609,18 +692,11 @@ export default function Board(p: Props) {
           </svg>
         )}
         {focus !== null && (
-          <div ref={cardRef} className="card" role="tooltip"
-            style={card ? { left: card.left, top: card.top } : { left: 0, top: 0, visibility: "hidden" }}>
+          <div key={`c${focus}`} ref={cardRef} role="tooltip"
+            className={`card${card ? (reduced ? " card-in reduced" : " card-in") : ""}${closing ? " closing" : ""}`}
+            style={{ ...hoverVars, ...(card ? { left: card.left, top: card.top } : { left: 0, top: 0, visibility: "hidden" }) }}>
             {cardBody(focus)}
           </div>
-        )}
-      </div>
-      <div className="board-caption">
-        {caption && (
-          <span key={caption.key} className={reduced ? "reveal reduced" : "reveal"} style={revealStyle(caption, reduced)}
-            onAnimationEnd={(e) => e.animationName === "m-out" && setCaption(null)}>
-            {CAPTION}
-          </span>
         )}
       </div>
     </>

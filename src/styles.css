@@ -105,8 +105,11 @@ aside { flex: 0 0 360px; display: flex; flex-direction: column; gap: 28px; paddi
 .board .b-axis { text-transform: none; letter-spacing: 0.04em; }
 .board .b-display { font-family: "DM Serif Display", serif; }
 .board .bubble { cursor: default; outline: none; }
-.board-caption { flex: 0 0 auto; min-height: 20px; text-align: center; font-size: 13px; letter-spacing: 0.12em;
-  color: var(--ink-dim); }
+/* the opening line: large, centred under the centre disc (left/top are the centre; first baseline at top) */
+.b-caption { position: absolute; transform: translate(-50%, -0.98em); font-family: "DM Serif Display", serif;
+  line-height: 1.2; letter-spacing: 0.04em; text-align: center; white-space: nowrap; color: var(--ink);
+  pointer-events: none; z-index: 4;
+  text-shadow: 0 0 3px var(--bg), 0 0 6px var(--bg), 0 0 10px var(--bg), 0 0 16px var(--bg); }
 
 /* revealed label beside a bubble that just landed (baseline at `top`) */
 .b-reveal { position: absolute; font-size: 13px; line-height: 1; white-space: nowrap; color: var(--ink);
@@ -115,7 +118,15 @@ aside { flex: 0 0 360px; display: flex; flex-direction: column; gap: 28px; paddi
 .b-reveal-rg { margin-left: 8px; }
 
 /* hover card: text over a --bg fade; the hovered bubble and link are redrawn between the two */
-.card-fade { pointer-events: none; z-index: 5; }
+.card-fade { pointer-events: none; z-index: 5; animation: m-in var(--hf) ease-out both; }
+.card-fade.closing, .card.closing { animation: m-out var(--ho) ease-in forwards; }
+/* the card's text reveals left to right, like a label, once the fade is up */
+.card.card-in { -webkit-mask-image: linear-gradient(90deg, var(--bg) 0 38%, transparent 62% 100%);
+  mask-image: linear-gradient(90deg, var(--bg) 0 38%, transparent 62% 100%);
+  -webkit-mask-size: 300% 100%; mask-size: 300% 100%; -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat;
+  animation: m-sweep var(--rv) ease-out calc(var(--hf) * 0.5) both; }
+.card.card-in.reduced { -webkit-mask-image: none; mask-image: none; animation: m-in var(--rv) ease both; }
+.card.card-in.closing { -webkit-mask-image: none; mask-image: none; animation: m-out var(--ho) ease-in forwards; }
 .card-lift { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 6; overflow: visible; }
 .card { position: absolute; z-index: 7; width: max-content; max-width: min(240px, calc(50% - 24px)); pointer-events: none; font-size: 13px; letter-spacing: 0.12em;
   color: var(--ink-dim); display: flex; flex-direction: column; gap: 2px; }
@@ -134,9 +145,12 @@ aside { flex: 0 0 360px; display: flex; flex-direction: column; gap: 28px; paddi
   -webkit-mask-image: linear-gradient(90deg, var(--bg) 0 38%, transparent 62% 100%);
   mask-image: linear-gradient(90deg, var(--bg) 0 38%, transparent 62% 100%);
   -webkit-mask-size: 300% 100%; mask-size: 300% 100%; -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat;
-  animation: m-sweep var(--rv) ease-out var(--d) both, m-out var(--fd) ease var(--fo) forwards; }
+  animation: m-sweep var(--rv) ease-out var(--d) both, m-unsweep var(--fd) ease-in var(--fo) forwards; }
 @keyframes m-sweep { from { -webkit-mask-position: 100% 0; mask-position: 100% 0; }
   to { -webkit-mask-position: 0 0; mask-position: 0 0; } }
+/* leaving: the same soft edge runs back, so the text unwrites from its end to its start */
+@keyframes m-unsweep { from { -webkit-mask-position: 0 0; mask-position: 0 0; }
+  to { -webkit-mask-position: 100% 0; mask-position: 100% 0; } }
 .reveal.reduced { -webkit-mask-image: none; mask-image: none;
   animation: m-in var(--rv) ease var(--d) both, m-out var(--fd) ease var(--fo) forwards; }
 @keyframes m-in { from { opacity: 0; } to { opacity: 1; } }
