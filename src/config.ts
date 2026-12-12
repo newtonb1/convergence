@@ -1,7 +1,7 @@
 // Game tuning. Some values can be overridden from the URL for play-testing (see readOverrides in App.tsx).
 
 export const MAX_GUESSES = 15;
-export const ANCHOR_COUNT = 4; // allowed 3 to 5
+export const ANCHOR_COUNT = 3; // allowed 3 to 5
 export const ANCHOR_MAX_RG = 0.6;
 export const ANCHOR_MAX_SE = 0.1;
 // Hints, each shown once that many guesses have been used without a win (0 turns a stage off).
@@ -41,6 +41,22 @@ export const DOMAIN_LABELS: Record<Domain, string> = {
   "Blood cells": "Blood cells",
   "Body size": "Body size",
   "Pigmentation & hair": "Pigmentation",
+  "Diet & lifestyle": "Lifestyle",
+  "Cognition & education": "Cognition",
+};
+
+/** Shorter names for small boards (under 500 px wide), where the full names would collide. */
+export const DOMAIN_SHORT: Record<Domain, string> = {
+  "Mood & personality": "Mood",
+  "Sleep & energy": "Sleep",
+  "Pain & general health": "Pain",
+  "Lung function": "Lung",
+  "Immune & allergy": "Immune",
+  "Heart & blood pressure": "Heart",
+  "Lipids & metabolism": "Metab",
+  "Blood cells": "Blood",
+  "Body size": "Body",
+  "Pigmentation & hair": "Pigment",
   "Diet & lifestyle": "Lifestyle",
   "Cognition & education": "Cognition",
 };

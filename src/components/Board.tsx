@@ -1,13 +1,19 @@
-import { useEffect, useMemo, useRef, useState } from "react";
-import { DOMAINS, DOMAIN_LABELS, type Domain, type RadiusScale } from "../config";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { DOMAINS, DOMAIN_LABELS, DOMAIN_SHORT, type Domain, type RadiusScale } from "../config";
+import { fadeLayer } from "../fade";
 import {
   CX, CY, H, R_IDEOGRAM, R_LABEL, R_NEG_MARK, R_ZERO, W,
   arcPath, polar, radius, wedgeStart,
 } from "../geometry";
 import { measure, placeLabels, type ArcRegion, type Box, type LabelReq } from "../labels";
-import { rgOf, rngFrom, seOf, type Ranking } from "../puzzle";
-import { BAND_TOKENS, fmtRg, inkOn, rgColour, rgTextColour, tk, two } from "../theme";
+import {
+  DRAW_EASE, GUESS_DRAW_MS, LABEL_FADE_MS, LABEL_HOLD_MS, LABEL_REVEAL_MS, OPENING_DRAW_MS, OPENING_JITTER_MS,
+  OPENING_STAGGER_MS, POP_EASE, POP_MS, REDUCED_FADE_MS, RESTORE_FADE_MS, prefersReducedMotion,
+} from "../motion";
+import { rgOf, rngFrom, type Ranking } from "../puzzle";
+import { BAND_TOKENS, fmtRg, rgColour, rgTextColour, tk } from "../theme";
 import type { Anchor, Data } from "../types";
+import Rg from "./Rg";
 
 interface Props {
   data: Data;
@@ -21,20 +27,27 @@ interface Props {
   hintDomain: string | null;
   hintRelatives: number[];
   scale: RadiusScale;
+  focusId: number | null; // trait whose hover card is open (from the board or the side table)
+  onFocusId: (id: number | null) => void;
 }
 
-interface Tip {
-  x: number;
-  y: number;
-  lines: string[];
-}
-
-const RING_RGS = [0.8, 0.6, 0.4, 0.2];
-const COMPACT_BELOW = 600; // px of board width: below this, trait labels shrink to guess numbers
+const RING_RGS = [0.75, 0.5, 0.25];
+const AXIS_TICKS = [0.75, 0.5, 0.25, 0];
+const COMPACT_BELOW = 600; // px of board width: below this the board crops to the ring
+const SHORT_NAMES_BELOW = 500; // px of board width: below this, domain names use their short forms
+const MIN_TEXT_PX = 11; // smallest board text
+const DOMAIN_MAX_PX = 13;
+const DOMAIN_PX_PER_BOARD_PX = 13 / 800; // domain names scale with the board's rendered width
 const IDEO_THICK = 12;
 const LINK_BEND = 30; // max sideways offset of a link's control point
 const END_LINK_MIN = 0.25; // end of game: concepts at |rg| >= this get a faint link
 const BOARD_R = 425; // board units around the centre covered by the ring and domain names
+const BUBBLE_PX = 7; // radius of every bubble
+const HIT_PX = 12; // radius of a bubble's pointer target
+const END_DOT_PX = 3.2; // end of game: every other concept
+const LABEL_PX = 13;
+const CARD_GAP_PX = 16;
+const CAPTION = "The closer to the centre, the more genes in common.";
 
 function wrap(text: string, width: number, maxLines: number): string[] {
   const lines: string[] = [];
@@ -84,17 +97,91 @@ function linkPath(id: number, x: number, y: number): string {
   return `M${CX},${CY} Q${mx.toFixed(1)},${my.toFixed(1)} ${x.toFixed(1)},${y.toFixed(1)}`;
 }
 
-function star(x: number, y: number, r: number): string {
-  const i = r * 0.28;
-  return `M${x},${y - r} L${x + i},${y - i} L${x + r},${y} L${x + i},${y + i} L${x},${y + r} L${x - i},${y + i} L${x - r},${y} L${x - i},${y - i} Z`;
+// ---- motion ------------------------------------------------------------------
+
+/** How one link and its bubble arrive. Delays are from the moment the element mounts. */
+type Anim = { kind: "draw"; delay: number; dur: number } | { kind: "fade"; delay: number } | { kind: "none" };
+
+/** One game's opening: when each starting trait lands, and how everything already on the board arrives. */
+interface Opening {
+  key: string;
+  t0: number; // performance.now() when the opening began
+  anim: Map<string, Anim>; // by element key: a<id>, g<id>, h<id>
+  fresh: Set<string>; // keys added after the opening (new guesses and hints)
+  land: Map<number, number>; // starting trait id -> ms after t0 when its bubble has popped in
+  labelled: Set<number>; // guesses that already had their label
 }
+
+function makeOpening(key: string, anchors: Anchor[], existing: string[], reduced: boolean): Opening {
+  const rand = rngFrom(`opening:${key}`);
+  const anim = new Map<string, Anim>();
+  const land = new Map<number, number>();
+  let start = 0;
+  let end = 0;
+  anchors.forEach((a, i) => {
+    if (i > 0) start += OPENING_STAGGER_MS + rand() * OPENING_JITTER_MS;
+    if (reduced) {
+      anim.set(`a${a.id}`, { kind: "none" });
+      land.set(a.id, 0);
+      return;
+    }
+    anim.set(`a${a.id}`, { kind: "draw", delay: start, dur: OPENING_DRAW_MS });
+    land.set(a.id, start + OPENING_DRAW_MS + POP_MS);
+    end = Math.max(end, start + OPENING_DRAW_MS + POP_MS);
+  });
+  for (const k of existing) anim.set(k, reduced ? { kind: "none" } : { kind: "fade", delay: end });
+  return { key, t0: performance.now(), anim, fresh: new Set(), land, labelled: new Set() };
+}
+
+const ms = (n: number) => `${Math.round(n)}ms`;
+
+function linkAnim(a: Anim): { className?: string; style?: CSSProperties; pathLength?: number; strokeDasharray?: number } {
+  if (a.kind === "draw")
+    return {
+      className: "m-draw",
+      pathLength: 1,
+      strokeDasharray: 1,
+      style: { "--d": ms(a.delay), "--dur": ms(a.dur), "--ease": DRAW_EASE } as CSSProperties,
+    };
+  if (a.kind === "fade") return { className: "m-fade", style: { "--d": ms(a.delay), "--dur": ms(RESTORE_FADE_MS) } as CSSProperties };
+  return {};
+}
+
+function bubbleAnim(a: Anim): { className?: string; style?: CSSProperties } {
+  if (a.kind === "draw")
+    return { className: "m-pop", style: { "--d": ms(a.delay + a.dur), "--dur": ms(POP_MS), "--ease": POP_EASE } as CSSProperties };
+  if (a.kind === "fade") return { className: "m-fade", style: { "--d": ms(a.delay), "--dur": ms(RESTORE_FADE_MS) } as CSSProperties };
+  return {};
+}
+
+/** A revealed label (or the caption): reveal after `delay`, hold, then fade. */
+interface Reveal {
+  key: string;
+  id: number | null; // null for the caption
+  delay: number;
+  hold: number;
+}
+
+function revealStyle(r: Reveal, reduced: boolean): CSSProperties {
+  const inMs = reduced ? REDUCED_FADE_MS : LABEL_REVEAL_MS;
+  const outMs = reduced ? REDUCED_FADE_MS : LABEL_FADE_MS;
+  return {
+    "--d": ms(r.delay),
+    "--rv": ms(inMs),
+    "--fo": ms(r.delay + inMs + r.hold),
+    "--fd": ms(outMs),
+  } as CSSProperties;
+}
+
+// ---- board -------------------------------------------------------------------
 
 export default function Board(p: Props) {
   const wrapRef = useRef<HTMLDivElement>(null);
   const svgRef = useRef<SVGSVGElement>(null);
-  const [tip, setTip] = useState<Tip | null>(null);
+  const cardRef = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState({ w: 800, h: 700 });
   const [fontsReady, setFontsReady] = useState(false);
+  const reduced = useMemo(prefersReducedMotion, []);
 
   useEffect(() => {
     const el = wrapRef.current;
@@ -106,14 +193,18 @@ export default function Board(p: Props) {
   }, []);
 
   const compact = size.w < COMPACT_BELOW;
-  // Compact boards crop to the ring so it fills a phone's width; wide boards keep room for labels.
+  // Compact boards crop to the ring so it fills a phone's width; wide boards keep the full canvas.
   const vb = compact ? { x: CX - 418, y: CY - 418, w: 836, h: 836 } : { x: 0, y: 0, w: W, h: H };
   // The svg is fitted inside its box ("meet"), so whichever side binds sets the scale.
   const scalePx = Math.min(size.w / vb.w, size.h > 40 ? size.h / vb.h : Infinity);
   const unitsPerPx = 1 / scalePx;
   const px = (n: number) => n * unitsPerPx; // screen pixels -> board units, so text and marks keep their size
+  const offX = (size.w - vb.w * scalePx) / 2;
+  const offY = size.h > 40 ? (size.h - vb.h * scalePx) / 2 : 0;
+  const toPx = (x: number, y: number): [number, number] => [offX + (x - vb.x) * scalePx, offY + (y - vb.y) * scalePx];
+  const boardPx = vb.w * scalePx; // rendered width of the board
 
-  // Tell the page backdrop where the board is, so the cables keep clear of it.
+  // Tell the page backdrop where the board is, so the cables and grain keep clear of it.
   useEffect(() => {
     const publish = () => {
       const svg = svgRef.current;
@@ -136,64 +227,96 @@ export default function Board(p: Props) {
     };
   }, [size, vb.x, vb.y, vb.w, vb.h]);
 
-  const showTip = (e: React.MouseEvent, lines: string[]) => {
-    const r = wrapRef.current!.getBoundingClientRect();
-    setTip({ x: e.clientX - r.left, y: e.clientY - r.top, lines });
-  };
-  const hide = () => setTip(null);
-  const traitTip = (id: number, extra?: string) => {
-    const t = p.data.byId.get(id)!;
-    const rg = rgOf(p.data, p.answerId, id);
-    const se = seOf(p.data, p.answerId, id);
-    const rank = p.ranking.rank.get(id);
-    return [
-      t.name,
-      rg === null ? "rg not estimated" : `rg ${fmtRg(rg)} ± ${se === null ? "?" : se.toFixed(2)}`,
-      (rank ? `#${rank} of ${p.ranking.total}` : "no rank") + (extra ? ` · ${extra}` : ""),
-      DOMAIN_LABELS[t.domain],
-    ];
-  };
-  const hover = (lines: string[]) => ({
-    onMouseMove: (e: React.MouseEvent) => showTip(e, lines),
-    onClick: (e: React.MouseEvent) => showTip(e, lines),
-    onMouseLeave: hide,
-  });
-
-  const pos = (id: number): [number, number] => {
-    const rg = rgOf(p.data, p.answerId, id);
-    return polar(radius(rg, p.scale), p.angles.get(id) ?? 0);
-  };
+  const rgFor = (id: number) => rgOf(p.data, p.answerId, id);
+  const pos = (id: number): [number, number] => polar(radius(rgFor(id), p.scale), p.angles.get(id) ?? 0);
 
   const answer = p.data.byId.get(p.answerId)!;
   const showAll = p.gameOver || p.revealAll;
   const shownGuesses = p.guesses.filter((g) => g !== p.answerId);
-  const latest = p.guesses[p.guesses.length - 1];
-  const labelSize = px(13);
-  const domainSize = px(13);
+  const domainPx = Math.max(MIN_TEXT_PX, Math.min(DOMAIN_MAX_PX, boardPx * DOMAIN_PX_PER_BOARD_PX));
+  const domainSize = px(domainPx);
+  const domainName = (d: Domain) => (boardPx < SHORT_NAMES_BELOW ? DOMAIN_SHORT : DOMAIN_LABELS)[d].toUpperCase();
+  const axisSize = px(MIN_TEXT_PX);
   const centreLines = showAll ? wrap(answer.name.toUpperCase(), compact ? 14 : 18, 3) : [];
   const centreSize = px(24);
+  const ochre = tk("--ochre");
+  const ink = tk("--ink");
 
-  // Label layout: guesses first (latest first), then hint stars, then anchors.
+  // ---- motion: the opening plays once per game (page load, AGAIN, a new puzzle) ----
+  const openingKey = `${p.answerId}|${p.anchors.map((a) => a.id).join(",")}`;
+  const opening = useRef<Opening | null>(null);
+  if (!opening.current || opening.current.key !== openingKey)
+    opening.current = makeOpening(
+      openingKey,
+      p.anchors,
+      [...p.guesses.map((g) => `g${g}`), ...p.hintRelatives.map((h) => `h${h}`)],
+      reduced,
+    );
+  const op = opening.current;
+  const animOf = (key: string): Anim => {
+    let a = op.anim.get(key);
+    if (!a) {
+      a = reduced ? { kind: "none" } : { kind: "draw", delay: 0, dur: GUESS_DRAW_MS };
+      op.anim.set(key, a);
+      op.fresh.add(key);
+    }
+    return a;
+  };
+
+  const [labels, setLabels] = useState<Reveal[]>([]);
+  const [caption, setCaption] = useState<Reveal | null>(null);
+  const revealIn = reduced ? REDUCED_FADE_MS : LABEL_REVEAL_MS;
+
+  // Opening: each starting trait's label reveals once its bubble lands; the caption reveals with the first
+  // and fades with the last.
+  useEffect(() => {
+    const now = performance.now() - op.t0;
+    const ls = p.anchors.map((a) => ({
+      key: `a${a.id}`,
+      id: a.id,
+      delay: Math.max(0, (op.land.get(a.id) ?? 0) - now),
+      hold: LABEL_HOLD_MS,
+    }));
+    setLabels(ls);
+    if (ls.length) {
+      const first = Math.min(...ls.map((l) => l.delay));
+      const lastOut = Math.max(...ls.map((l) => l.delay + revealIn + l.hold));
+      setCaption({ key: `cap${openingKey}`, id: null, delay: first, hold: Math.max(0, lastOut - first - revealIn) });
+    } else setCaption(null);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [openingKey]);
+
+  // A new guess: its label reveals after the line and bubble, replacing the previous guess's label.
+  const lastGuess = p.guesses[p.guesses.length - 1];
+  useEffect(() => {
+    if (lastGuess === undefined || lastGuess === p.answerId) return;
+    if (!op.fresh.has(`g${lastGuess}`) || op.labelled.has(lastGuess)) return;
+    op.labelled.add(lastGuess);
+    const l: Reveal = { key: `g${lastGuess}`, id: lastGuess, delay: reduced ? 0 : GUESS_DRAW_MS + POP_MS, hold: LABEL_HOLD_MS };
+    setLabels((prev) => [...prev.filter((x) => !x.key.startsWith("g")), l]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [lastGuess, openingKey]);
+
+  const dropLabel = (key: string) => setLabels((prev) => prev.filter((l) => l.key !== key));
+
+  // ---- revealed label layout: never over other text or another bubble ----
   const placed = useMemo(() => {
-    if (compact) return new Map();
-    const rgOfId = (id: number) => fmtRg(rgOf(p.data, p.answerId, id));
-    const req = (key: string, id: number): LabelReq => {
+    const reqs: LabelReq[] = labels
+      .filter((l) => l.id !== null && p.data.byId.has(l.id))
+      .map((l) => {
+        const [x, y] = pos(l.id!);
+        return { key: l.key, x, y, name: p.data.byId.get(l.id!)!.name.toUpperCase(), rg: fmtRg(rgFor(l.id!)) };
+      });
+    if (!reqs.length) return new Map();
+    const markBox = (key: string, id: number) => {
       const [x, y] = pos(id);
-      return { key, x, y, name: p.data.byId.get(id)!.name.toUpperCase(), rg: rgOfId(id) };
-    };
-    const reqs = [
-      ...[...shownGuesses].reverse().map((g) => req(`g${g}`, g)),
-      ...p.hintRelatives.map((h) => req(`h${h}`, h)),
-      ...p.anchors.map((a) => req(`a${a.id}`, a.id)),
-    ];
-    const markBox = (key: string, id: number, r: number) => {
-      const [x, y] = pos(id);
+      const r = px(BUBBLE_PX + 2);
       return { key, box: { x0: x - r, y0: y - r, x1: x + r, y1: y + r } };
     };
     const marks = [
-      ...shownGuesses.map((g) => markBox(`g${g}`, g, px(g === latest ? 15 : 11))),
-      ...p.hintRelatives.map((h) => markBox(`h${h}`, h, px(9))),
-      ...p.anchors.map((a) => markBox(`a${a.id}`, a.id, px(7))),
+      ...shownGuesses.map((g) => markBox(`g${g}`, g)),
+      ...p.hintRelatives.map((h) => markBox(`h${h}`, h)),
+      ...p.anchors.map((a) => markBox(`a${a.id}`, a.id)),
     ];
     const boxes: Box[] = [{ x0: CX - px(30), y0: CY - px(30), x1: CX + px(30), y1: CY + px(30) }];
     centreLines.forEach((ln, i) => {
@@ -201,8 +324,10 @@ export default function Board(p: Props) {
       const base = CY + px(48) + i * px(26);
       boxes.push({ x0: CX - w / 2, x1: CX + w / 2, y0: base - centreSize * 0.8, y1: base + centreSize * 0.15 });
     });
+    // the axis along the top spoke
+    boxes.push({ x0: CX - px(20), x1: CX + px(20), y0: CY - R_ZERO - axisSize * 2.3, y1: CY - radius(0.75, p.scale) + px(10) });
     const arcs: ArcRegion[] = DOMAINS.map((d) => {
-      const w = measure(DOMAIN_LABELS[d as Domain].toUpperCase(), domainSize, 0.12);
+      const w = measure(domainName(d as Domain), domainSize, 0.12);
       const rMid = R_LABEL + domainSize * 0.4;
       return {
         mid: wedgeStart(d) + 15,
@@ -212,10 +337,10 @@ export default function Board(p: Props) {
       };
     });
     const list = placeLabels(reqs, {
-      size: labelSize,
+      size: px(LABEL_PX),
       rgGap: px(8),
-      offset: px(16),
-      step: labelSize * 1.3,
+      offset: px(BUBBLE_PX + 8),
+      step: px(LABEL_PX) * 1.3,
       bounds: { x0: vb.x + px(4), y0: vb.y + px(4), x1: vb.x + vb.w - px(4), y1: vb.y + vb.h - px(4) },
       boxes,
       marks,
@@ -223,201 +348,281 @@ export default function Board(p: Props) {
     });
     return new Map(list.map((l) => [l.key, l]));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [p.anchors, p.guesses, p.hintRelatives, p.answerId, p.scale, p.data, labelSize, compact, showAll, fontsReady]);
+  }, [labels, p.anchors, p.guesses, p.hintRelatives, p.answerId, p.scale, p.data, size, showAll, fontsReady]);
 
-  const label = (key: string, id: number, nameColour: string) => {
-    const l = placed.get(key);
-    if (!l) return null;
-    const rg = rgOf(p.data, p.answerId, id);
-    const edge = l.anchor === "start" ? l.box.x0 + px(2) : l.box.x1 - px(2);
-    const midY = (l.box.y0 + l.box.y1) / 2;
+  // ---- links and bubbles ----
+  const bubbleHandlers = (id: number, focusable: boolean) => ({
+    "data-bubble": "",
+    onPointerEnter: (e: React.PointerEvent) => e.pointerType === "mouse" && p.onFocusId(id),
+    onPointerLeave: (e: React.PointerEvent) => e.pointerType === "mouse" && p.onFocusId(null),
+    onClick: () => p.onFocusId(id),
+    ...(focusable
+      ? {
+          tabIndex: 0,
+          role: "button",
+          "aria-label": p.data.byId.get(id)!.name,
+          onFocus: () => p.onFocusId(id),
+          onBlur: () => p.onFocusId(null),
+        }
+      : {}),
+  });
+
+  /** The link for a trait on the board, as it looks now; null if it has none. */
+  const linkSpec = (id: number): { stroke: string; opacity: number; width: number } | null => {
+    if (p.anchors.some((a) => a.id === id)) return { stroke: rgColour(rgFor(id)), opacity: 0.5, width: 1.1 };
+    if (p.hintRelatives.includes(id)) return { stroke: ochre, opacity: 0.7, width: 1.1 };
+    if (shownGuesses.includes(id)) return { stroke: rgColour(rgFor(id)), opacity: 0.85, width: 1.6 };
+    const rg = rgFor(id);
+    if (showAll && id !== p.answerId && rg !== null && Math.abs(rg) >= END_LINK_MIN)
+      return { stroke: rgColour(rg), opacity: 0.25, width: 1 };
+    return null;
+  };
+  const link = (key: string, id: number, anim: Anim) => {
+    const s = linkSpec(id);
+    if (!s) return null;
+    const [x, y] = pos(id);
     return (
-      <g key={`l${key}`} pointerEvents="none">
-        {l.moved && (
-          <line x1={l.x} y1={l.y} x2={edge} y2={midY} stroke={tk("--line-strong")} strokeWidth={1}
-            vectorEffect="non-scaling-stroke" />
-        )}
-        <text x={l.lx} y={l.baseline} textAnchor={l.anchor} fontSize={labelSize} className="b-label"
-          fill={nameColour} stroke={tk("--bg")} strokeWidth={px(3)} paintOrder="stroke">
-          {l.name}
-          <tspan dx={px(8)} fill={rgTextColour(rg)}>{fmtRg(rg)}</tspan>
-        </text>
+      <path key={key} d={linkPath(id, x, y)} stroke={s.stroke} strokeOpacity={s.opacity} strokeWidth={px(s.width)}
+        {...linkAnim(anim)} />
+    );
+  };
+  const fillOf = (id: number) => (p.hintRelatives.includes(id) ? ochre : rgColour(rgFor(id)));
+  const bubble = (key: string, id: number, anim: Anim) => {
+    const [x, y] = pos(id);
+    return (
+      <g key={key} className="bubble" {...bubbleHandlers(id, true)}>
+        <circle cx={x} cy={y} r={px(HIT_PX)} fill="transparent" />
+        <circle cx={x} cy={y} r={px(BUBBLE_PX)} fill={fillOf(id)} {...bubbleAnim(anim)} />
       </g>
     );
   };
 
-  const ink = tk("--ink");
-  const ochre = tk("--ochre");
+  // ---- hover card ----
+  const focusOnBoard =
+    p.focusId !== null &&
+    p.focusId !== p.answerId &&
+    p.data.byId.has(p.focusId) &&
+    (showAll || p.anchors.some((a) => a.id === p.focusId) || shownGuesses.includes(p.focusId) || p.hintRelatives.includes(p.focusId));
+  const focus = focusOnBoard ? p.focusId! : null;
+  const [card, setCard] = useState<{ left: number; top: number; w: number; h: number } | null>(null);
+  useLayoutEffect(() => {
+    const el = cardRef.current;
+    if (focus === null || !el) {
+      setCard(null);
+      return;
+    }
+    const w = el.offsetWidth;
+    const h = el.offsetHeight;
+    const [bx, by] = toPx(...pos(focus));
+    const [cx] = toPx(CX, CY);
+    const gap = CARD_GAP_PX;
+    const fitsRight = bx + gap + w <= size.w - 4;
+    const fitsLeft = bx - gap - w >= 4;
+    // Outward from the centre when there's room, so the card never sits on the bubble's own link.
+    const right = bx >= cx ? fitsRight || !fitsLeft : !fitsLeft && fitsRight;
+    const left = Math.max(4, Math.min(size.w - w - 4, right ? bx + gap : bx - gap - w));
+    const top = Math.max(4, Math.min(Math.max(4, size.h - h - 4), by - h / 2));
+    setCard({ left, top, w, h });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [focus, size, p.answerId, p.scale]);
+
+  const cardBody = (id: number) => {
+    const t = p.data.byId.get(id)!;
+    const rg = rgFor(id);
+    const rank = p.ranking.rank.get(id);
+    return (
+      <>
+        <div className="card-name">{t.name}</div>
+        <div className="card-rg" style={{ color: rgTextColour(rg) }}>
+          <Rg /> {rg === null ? "not estimated" : fmtRg(rg)}
+        </div>
+        {rank !== undefined && <div className="card-meta">#{rank} of {p.ranking.total}</div>}
+        <div className="card-meta">{DOMAIN_LABELS[t.domain]}</div>
+        {t.description && <div className="card-desc">{t.description}</div>}
+      </>
+    );
+  };
 
   return (
-    <div ref={wrapRef} className="board" onMouseLeave={hide}>
-      <svg ref={svgRef} viewBox={`${vb.x} ${vb.y} ${vb.w} ${vb.h}`} preserveAspectRatio="xMidYMid meet"
-        role="img" aria-label="Convergence board">
-        <defs>
-          <filter id="rough" filterUnits="userSpaceOnUse" x={0} y={0} width={W} height={H}>
-            <feTurbulence type="fractalNoise" baseFrequency={0.035} numOctaves={2} seed={7} />
-            <feDisplacementMap in="SourceGraphic" scale={4} xChannelSelector="R" yChannelSelector="G" />
-          </filter>
-          <filter id="halo" x="-100%" y="-100%" width="300%" height="300%">
-            <feGaussianBlur stdDeviation={px(10)} />
-          </filter>
-        </defs>
+    <>
+      <div ref={wrapRef} className="board">
+        <svg ref={svgRef} viewBox={`${vb.x} ${vb.y} ${vb.w} ${vb.h}`} preserveAspectRatio="xMidYMid meet"
+          role="group" aria-label="Convergence board">
+          <defs>
+            <filter id="rough" filterUnits="userSpaceOnUse" x={0} y={0} width={W} height={H}>
+              <feTurbulence type="fractalNoise" baseFrequency={0.035} numOctaves={2} seed={7} />
+              <feDisplacementMap in="SourceGraphic" scale={4} xChannelSelector="R" yChannelSelector="G" />
+            </filter>
+            <filter id="halo" x="-100%" y="-100%" width="300%" height="300%">
+              <feGaussianBlur stdDeviation={px(10)} />
+            </filter>
+          </defs>
 
-        {/* rings: dotted hairlines, solid rg 0, dotted red negative zone */}
-        <g fill="none" pointerEvents="none">
-          {RING_RGS.map((rg) => (
-            <circle key={rg} cx={CX} cy={CY} r={radius(rg, p.scale)} stroke={tk("--ring")} strokeWidth={1}
+          {/* rings: dotted hairlines, solid rg 0, dotted red negative zone */}
+          <g fill="none" pointerEvents="none">
+            {RING_RGS.map((rg) => (
+              <circle key={rg} cx={CX} cy={CY} r={radius(rg, p.scale)} stroke={tk("--ring")} strokeWidth={1}
+                strokeDasharray="1 4" vectorEffect="non-scaling-stroke" />
+            ))}
+            <circle cx={CX} cy={CY} r={R_ZERO} stroke={tk("--ring-zero")} strokeWidth={1} vectorEffect="non-scaling-stroke" />
+            <circle cx={CX} cy={CY} r={R_NEG_MARK} stroke={tk("--red")} strokeOpacity={0.3} strokeWidth={1}
               strokeDasharray="1 4" vectorEffect="non-scaling-stroke" />
-          ))}
-          <circle cx={CX} cy={CY} r={R_ZERO} stroke={tk("--line")} strokeWidth={1} vectorEffect="non-scaling-stroke" />
-          <circle cx={CX} cy={CY} r={R_NEG_MARK} stroke={tk("--red")} strokeOpacity={0.3} strokeWidth={1}
-            strokeDasharray="1 4" vectorEffect="non-scaling-stroke" />
-        </g>
+          </g>
 
-        {/* domain ring: one chromosome ideogram per domain, rough ink */}
-        <g filter="url(#rough)" pointerEvents="none">
-          {DOMAINS.map((d) => {
-            const a0 = wedgeStart(d) + 2.5;
-            const a1 = wedgeStart(d) + 27.5;
-            const bands = ideogramBands(d, a0, a1);
-            const [sx, sy] = polar(R_IDEOGRAM, a0);
-            const [ex, ey] = polar(R_IDEOGRAM, a1);
-            return (
-              <g key={d}>
-                {p.hintDomain === d && (
-                  <path d={arcPath(R_IDEOGRAM, a0, a1)} fill="none" stroke={ochre} strokeWidth={IDEO_THICK + 5}
-                    strokeLinecap="round" />
-                )}
-                <circle cx={sx} cy={sy} r={IDEO_THICK / 2} fill={tk(bands[0].tone)} />
-                <circle cx={ex} cy={ey} r={IDEO_THICK / 2} fill={tk(bands[bands.length - 1].tone)} />
-                {bands.map((b, i) => (
-                  <path key={i} d={arcPath(R_IDEOGRAM, b.from, b.to + 0.05)} fill="none" stroke={tk(b.tone)}
-                    strokeWidth={IDEO_THICK} />
-                ))}
-              </g>
-            );
-          })}
-        </g>
+          {/* domain ring: one chromosome ideogram per domain, rough ink */}
+          <g filter="url(#rough)" pointerEvents="none">
+            {DOMAINS.map((d) => {
+              const a0 = wedgeStart(d) + 2.5;
+              const a1 = wedgeStart(d) + 27.5;
+              const bands = ideogramBands(d, a0, a1);
+              const [sx, sy] = polar(R_IDEOGRAM, a0);
+              const [ex, ey] = polar(R_IDEOGRAM, a1);
+              return (
+                <g key={d}>
+                  {p.hintDomain === d && (
+                    <path d={arcPath(R_IDEOGRAM, a0, a1)} fill="none" stroke={ochre} strokeWidth={IDEO_THICK + 5}
+                      strokeLinecap="round" />
+                  )}
+                  <circle cx={sx} cy={sy} r={IDEO_THICK / 2} fill={tk(bands[0].tone)} />
+                  <circle cx={ex} cy={ey} r={IDEO_THICK / 2} fill={tk(bands[bands.length - 1].tone)} />
+                  {bands.map((b, i) => (
+                    <path key={i} d={arcPath(R_IDEOGRAM, b.from, b.to + 0.05)} fill="none" stroke={tk(b.tone)}
+                      strokeWidth={IDEO_THICK} />
+                  ))}
+                </g>
+              );
+            })}
+          </g>
 
-        {/* domain names along the ring, upright everywhere */}
-        <g pointerEvents="none">
-          {DOMAINS.map((d) => {
-            const mid = wedgeStart(d) + 15;
-            const lower = mid > 90 && mid < 270;
-            const r = lower ? R_LABEL + domainSize * 0.72 : R_LABEL;
-            const id = `dn-${DOMAINS.indexOf(d)}`;
-            return (
-              <g key={d}>
-                <path id={id} d={arcPath(r, wedgeStart(d) - 10, wedgeStart(d) + 40, lower)} fill="none" />
-                <text fontSize={domainSize} className="b-domain" fill={tk(p.hintDomain === d ? "--ochre" : "--ink-dim")}>
-                  <textPath href={`#${id}`} startOffset="50%" textAnchor="middle">
-                    {DOMAIN_LABELS[d as Domain].toUpperCase()}
-                  </textPath>
-                </text>
-              </g>
-            );
-          })}
-        </g>
+          {/* domain names along the ring, upright everywhere */}
+          <g pointerEvents="none">
+            {DOMAINS.map((d) => {
+              const mid = wedgeStart(d) + 15;
+              const lower = mid > 90 && mid < 270;
+              const r = lower ? R_LABEL + domainSize * 0.72 : R_LABEL;
+              const id = `dn-${DOMAINS.indexOf(d)}`;
+              return (
+                <g key={d}>
+                  <path id={id} d={arcPath(r, wedgeStart(d) - 10, wedgeStart(d) + 40, lower)} fill="none" />
+                  <text fontSize={domainSize} className="b-domain" fill={tk(p.hintDomain === d ? "--ochre" : "--ink-dim")}>
+                    <textPath href={`#${id}`} startOffset="50%" textAnchor="middle">
+                      {domainName(d as Domain)}
+                    </textPath>
+                  </text>
+                </g>
+              );
+            })}
+          </g>
 
-        {/* links from the centre: solid rough lines */}
-        <g filter="url(#rough)" fill="none" strokeLinecap="round" pointerEvents="none">
+          {/* radial axis along the top spoke, between Cognition and Mood */}
+          <g pointerEvents="none" className="b-axis" fontSize={axisSize} fill={tk("--ink-dim")} textAnchor="middle"
+            stroke={tk("--bg")} strokeWidth={px(3)} paintOrder="stroke">
+            {AXIS_TICKS.map((v) => (
+              <text key={v} x={CX} y={CY - radius(v, p.scale) + axisSize * 0.35}>{v === 0 ? "0" : String(v)}</text>
+            ))}
+            <text x={CX} y={CY - R_ZERO - axisSize * 1.2}>
+              r<tspan fontSize={axisSize * 0.72} dy={axisSize * 0.28}>g</tspan>
+            </text>
+          </g>
+
+          {/* links from the centre: solid rough lines */}
+          <g filter="url(#rough)" fill="none" strokeLinecap="round" pointerEvents="none">
+            {showAll &&
+              p.data.traits.map((t) =>
+                p.anchors.some((a) => a.id === t.id) || p.guesses.includes(t.id) || p.hintRelatives.includes(t.id)
+                  ? null
+                  : link(`e${t.id}`, t.id, { kind: "none" }),
+              )}
+            {p.anchors.map((a) => link(`la${a.id}`, a.id, animOf(`a${a.id}`)))}
+            {p.hintRelatives.map((h) => link(`lh${h}`, h, animOf(`h${h}`)))}
+            {shownGuesses.map((g) => link(`lg${g}`, g, animOf(`g${g}`)))}
+          </g>
+
+          {/* end of game: every other concept as a small dot */}
           {showAll &&
             p.data.traits.map((t) => {
-              const rg = rgOf(p.data, p.answerId, t.id);
-              if (t.id === p.answerId || rg === null || Math.abs(rg) < END_LINK_MIN) return null;
+              if (t.id === p.answerId) return null;
+              if (p.anchors.some((a) => a.id === t.id) || p.guesses.includes(t.id) || p.hintRelatives.includes(t.id)) return null;
               const [x, y] = pos(t.id);
-              return <path key={`e${t.id}`} d={linkPath(t.id, x, y)} stroke={rgColour(rg)} strokeOpacity={0.25}
-                strokeWidth={1} vectorEffect="non-scaling-stroke" />;
+              return (
+                <g key={`all${t.id}`} {...bubbleHandlers(t.id, false)}>
+                  <circle cx={x} cy={y} r={px(END_DOT_PX)} fill={rgColour(rgFor(t.id))} stroke={tk("--bg")}
+                    strokeWidth={1.2} vectorEffect="non-scaling-stroke" />
+                </g>
+              );
             })}
-          {p.anchors.map((a) => {
-            const [x, y] = pos(a.id);
-            return <path key={`la${a.id}`} d={linkPath(a.id, x, y)} stroke={rgColour(rgOf(p.data, p.answerId, a.id))}
-              strokeOpacity={0.5} strokeWidth={1.1} vectorEffect="non-scaling-stroke" />;
-          })}
-          {p.hintRelatives.map((h) => {
-            const [x, y] = pos(h);
-            return <path key={`lh${h}`} d={linkPath(h, x, y)} stroke={ochre} strokeOpacity={0.7} strokeWidth={1.1}
-              vectorEffect="non-scaling-stroke" />;
-          })}
-          {shownGuesses.map((g) => {
-            const [x, y] = pos(g);
-            return <path key={`lg${g}`} d={linkPath(g, x, y)} stroke={rgColour(rgOf(p.data, p.answerId, g))}
-              strokeOpacity={0.85} strokeWidth={1.6} vectorEffect="non-scaling-stroke" />;
-          })}
-        </g>
 
-        {/* end of game: every concept as a small dot */}
-        {showAll &&
-          p.data.traits.map((t) => {
-            if (t.id === p.answerId) return null;
-            const [x, y] = pos(t.id);
-            return <circle key={`all${t.id}`} cx={x} cy={y} r={px(3.2)} fill={rgColour(rgOf(p.data, p.answerId, t.id))}
-              stroke={tk("--bg")} strokeWidth={1.2} vectorEffect="non-scaling-stroke"
-              {...hover(traitTip(t.id))} />;
-          })}
+          {/* every bubble the same: starting traits, hint relatives (ochre) and guesses */}
+          {p.anchors.map((a) => bubble(`b-a${a.id}`, a.id, animOf(`a${a.id}`)))}
+          {p.hintRelatives.map((h) => bubble(`b-h${h}`, h, animOf(`h${h}`)))}
+          {shownGuesses.map((g) => bubble(`b-g${g}`, g, animOf(`g${g}`)))}
 
-        {/* anchors: hollow circles */}
-        {p.anchors.map((a) => {
-          const [x, y] = pos(a.id);
+          {/* centre: the soma, an ink disc with a soft halo; the answer appears beneath it at the end */}
+          <g pointerEvents="none">
+            <circle cx={CX} cy={CY} r={px(26)} fill={ink} fillOpacity={0.16} filter="url(#halo)" />
+            <circle cx={CX} cy={CY} r={px(15)} fill={ink} />
+            {!showAll && (
+              <text x={CX} y={CY + px(8)} textAnchor="middle" fontSize={centreSize} className="b-display" fill={tk("--bg")}>?</text>
+            )}
+            {centreLines.map((ln, i) => (
+              <text key={i} x={CX} y={CY + px(48) + i * px(26)} textAnchor="middle" fontSize={centreSize} className="b-display"
+                fill={ink} stroke={tk("--bg")} strokeWidth={px(4)} paintOrder="stroke">{ln}</text>
+            ))}
+          </g>
+        </svg>
+
+        {/* revealed labels: name and rg beside a bubble that just landed */}
+        {labels.map((l) => {
+          const pl = placed.get(l.key);
+          if (!pl || l.id === null) return null;
+          const [lx, base] = toPx(pl.lx, pl.baseline);
+          const style: CSSProperties = {
+            ...revealStyle(l, reduced),
+            top: base,
+            ...(pl.anchor === "start" ? { left: lx } : { right: size.w - lx }),
+          };
           return (
-            <g key={`anc${a.id}`} {...hover(traitTip(a.id, "anchor"))}>
-              <circle cx={x} cy={y} r={px(10)} fill="transparent" />
-              <circle cx={x} cy={y} r={px(5.25)} fill={tk("--bg")} stroke={rgColour(rgOf(p.data, p.answerId, a.id))}
-                strokeWidth={1.5} vectorEffect="non-scaling-stroke" />
-            </g>
+            <div key={`${op.key}|${l.key}`} className={reduced ? "reveal b-reveal reduced" : "reveal b-reveal"} style={style}
+              aria-hidden="true" onAnimationEnd={(e) => e.animationName === "m-out" && dropLabel(l.key)}>
+              {pl.name}
+              <span className="b-reveal-rg" style={{ color: rgTextColour(rgFor(l.id)) }}>{fmtRg(rgFor(l.id))}</span>
+            </div>
           );
         })}
 
-        {/* hint 2: the answer's closest relatives as four-point stars */}
-        {p.hintRelatives.map((h) => {
-          const [x, y] = pos(h);
-          return <path key={`hint${h}`} d={star(x, y, px(9))} fill={ochre} {...hover(traitTip(h, "hint"))} />;
-        })}
-
-        {/* guesses on top: filled discs with two-digit numbers */}
-        {p.guesses.map((g, i) => {
-          if (g === p.answerId) return null;
-          const [x, y] = pos(g);
-          const num = inkOn(rgOf(p.data, p.answerId, g));
-          return (
-            <g key={`g${g}`} {...hover(traitTip(g, `guess ${two(i + 1)}`))}>
-              {g === latest && (
-                <circle cx={x} cy={y} r={px(14)} fill="none" stroke={tk("--ink-dim")} strokeWidth={1}
-                  vectorEffect="non-scaling-stroke" />
-              )}
-              <circle cx={x} cy={y} r={px(10)} fill={rgColour(rgOf(p.data, p.answerId, g))} />
-              <text x={x} y={y + px(3.8)} textAnchor="middle" fontSize={px(11)} className="b-num"
-                fill={num.fill} stroke={num.halo ? tk("--bg") : "none"} strokeWidth={px(2)} paintOrder="stroke"
-                pointerEvents="none">{two(i + 1)}</text>
-            </g>
-          );
-        })}
-
-        {/* labels last, so no mark or link covers them */}
-        {p.anchors.map((a) => label(`a${a.id}`, a.id, tk("--ink-dim")))}
-        {p.hintRelatives.map((h) => label(`h${h}`, h, ochre))}
-        {p.guesses.map((g) => (g === p.answerId ? null : label(`g${g}`, g, ink)))}
-
-        {/* centre: the soma, an ink disc with a soft halo; the answer appears beneath it at the end */}
-        <g pointerEvents="none">
-          <circle cx={CX} cy={CY} r={px(26)} fill={ink} fillOpacity={0.16} filter="url(#halo)" />
-          <circle cx={CX} cy={CY} r={px(15)} fill={ink} />
-          {!showAll && (
-            <text x={CX} y={CY + px(8)} textAnchor="middle" fontSize={centreSize} className="b-display" fill={tk("--bg")}>?</text>
-          )}
-          {centreLines.map((ln, i) => (
-            <text key={i} x={CX} y={CY + px(48) + i * px(26)} textAnchor="middle" fontSize={centreSize} className="b-display"
-              fill={ink} stroke={tk("--bg")} strokeWidth={px(4)} paintOrder="stroke">{ln}</text>
-          ))}
-        </g>
-      </svg>
-      {tip && (
-        <div className="tip" style={{ left: Math.min(tip.x + 14, size.w - 200), top: tip.y + 14 }}>
-          {tip.lines.map((l, i) => (
-            <div key={i} className={i === 0 ? "tip-title" : ""}>{l}</div>
-          ))}
-        </div>
-      )}
-    </div>
+        {/* hover card: a --bg fade, then the hovered bubble and link above it, then the text */}
+        {focus !== null && card && (() => {
+          const f = fadeLayer(card.w, card.h);
+          return <div className="card-fade" style={{ ...f, left: card.left + (f.left as number), top: card.top + (f.top as number) }} />;
+        })()}
+        {focus !== null && card && (
+          <svg className="card-lift" viewBox={`${vb.x} ${vb.y} ${vb.w} ${vb.h}`} preserveAspectRatio="xMidYMid meet" aria-hidden="true">
+            <g filter="url(#rough)" fill="none" strokeLinecap="round">{link("lift", focus, { kind: "none" })}</g>
+            {(() => {
+              const [x, y] = pos(focus);
+              const onBoard = p.anchors.some((a) => a.id === focus) || shownGuesses.includes(focus) || p.hintRelatives.includes(focus);
+              return onBoard
+                ? <circle cx={x} cy={y} r={px(BUBBLE_PX)} fill={fillOf(focus)} />
+                : <circle cx={x} cy={y} r={px(END_DOT_PX)} fill={rgColour(rgFor(focus))} stroke={tk("--bg")} strokeWidth={1.2}
+                    vectorEffect="non-scaling-stroke" />;
+            })()}
+          </svg>
+        )}
+        {focus !== null && (
+          <div ref={cardRef} className="card" role="tooltip"
+            style={card ? { left: card.left, top: card.top } : { left: 0, top: 0, visibility: "hidden" }}>
+            {cardBody(focus)}
+          </div>
+        )}
+      </div>
+      <div className="board-caption">
+        {caption && (
+          <span key={caption.key} className={reduced ? "reveal reduced" : "reveal"} style={revealStyle(caption, reduced)}
+            onAnimationEnd={(e) => e.animationName === "m-out" && setCaption(null)}>
+            {CAPTION}
+          </span>
+        )}
+      </div>
+    </>
   );
 }

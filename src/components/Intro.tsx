@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+import Rg from "./Rg";
 
 interface Props {
   onClose: () => void;
@@ -42,7 +43,7 @@ export default function Intro({ onClose }: Props) {
           <svg viewBox="0 0 14 14" aria-hidden="true"><path d="M2 2 L12 12 M12 2 L2 12" /></svg>
         </button>
         <div id="intro-head" className="intro-label">How to play</div>
-        <p>Guess the hidden trait based on its genetic correlation with other UK Biobank traits.</p>
+        <p>Guess the hidden trait based on its genetic correlation (<Rg />) with other UK Biobank traits.</p>
         <p>The closer a guess is to the centre, the more genetically correlated it is.</p>
       </div>
     </div>

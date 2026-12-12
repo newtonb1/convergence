@@ -4,7 +4,8 @@ export interface Trait {
   id: number;
   codes: string[];
   name: string;
-  description: string;
+  description: string; // what was measured, in everyday words (concepts.csv); may be empty
+  field: string; // the UK Biobank field behind the main Neale code
   members?: string[];
   synonyms: string[];
   domain: Domain;

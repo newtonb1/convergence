@@ -66,14 +66,3 @@ export const BAND_TOKENS = ["--band-1", "--band-2", "--band-3", "--band-4", "--b
 export const fmtRg = (v: number | null) => (v === null ? "N/A" : (v >= 0 ? "+" : "−") + Math.abs(v).toFixed(2));
 /** Two-digit guess numbers: "05". */
 export const two = (n: number) => String(n).padStart(2, "0");
-
-/**
- * Number colour for a disc filled with rgColour(rg). Dark on bright discs; on the mid greys, where neither
- * dark nor light reaches 4.5:1, light ink with a thin dark outline (halo) so the digits stay sharp.
- */
-export function inkOn(rg: number | null): { fill: string; halo: boolean } {
-  const disc = rgRgb(rg);
-  const dark = contrast(disc, rgbOf("--bg"));
-  if (dark >= 4.5) return { fill: tk("--bg"), halo: false };
-  return { fill: tk("--ink"), halo: contrast(disc, rgbOf("--ink")) < 4.5 };
-}

@@ -1,4 +1,5 @@
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
+import { fadeLayer, useSize } from "../fade";
 import { logMiss, norm, search } from "../search";
 import { fmtRg, rgTextColour } from "../theme";
 import type { Trait } from "../types";
@@ -94,6 +95,10 @@ export default function SearchBox({ traits, usedLabel, disabled, onGuess, lastGu
     } else if (e.key === "Escape") setOpen(false);
   };
 
+  const listRef = useRef<HTMLUListElement>(null);
+  const listOpen = open && matches.length > 0;
+  const listSize = useSize(listRef, [listOpen]);
+
   const typing = query.trim().length > 0;
   const showFeedback = !typing && !miss && lastGuess && !lastGuess.win;
 
@@ -118,15 +123,16 @@ export default function SearchBox({ traits, usedLabel, disabled, onGuess, lastGu
         autoComplete="off"
         spellCheck={false}
       />
-      {open && matches.length > 0 && (
-        <ul className="matches">
+      {listOpen && (
+        <ul ref={listRef} className="matches">
+          {/* the background fade: hides the side table under the list, nothing else */}
+          {listSize && <li className="matches-fade" aria-hidden="true" style={fadeLayer(listSize.w, listSize.h, true)} />}
           {matches.map((m, i) => {
             const used = usedLabel(m.t.id);
             return (
               <li key={m.t.id} className={`${i === active ? "active" : ""} ${used ? "used" : ""}`}
                 onMouseEnter={() => setActive(i)} onMouseDown={(e) => { e.preventDefault(); submit(m.t); }}>
                 <Highlight text={m.t.name} query={query} />
-                {m.via && <span className="m-via"> · <Highlight text={m.via} query={query} /></span>}
               </li>
             );
           })}

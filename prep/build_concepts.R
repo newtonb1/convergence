@@ -1,5 +1,5 @@
 #!/usr/bin/env Rscript
-# rGdle concept layer: prep/concepts.csv + cached Neale matrices -> public/data/traits.json, rg.json.
+# Convergence concept layer: prep/concepts.csv + cached Neale matrices -> public/data/traits.json, rg.json.
 #
 # Usage (from the project root, after prep/build_data.R has run once):
 #   Rscript prep/build_concepts.R
@@ -12,6 +12,9 @@
 #   synonyms   "|"-separated words the autocomplete matches on.
 #   answerable TRUE if the concept may be a hidden answer. The script also requires the
 #              representative to be high confidence with h2 z > 7, and demotes the rest.
+#   description         what was measured, in everyday words (shown in the hover card); may be empty
+#   description_status  draft or checked
+#   description_note    anything uncertain about how the field was recorded (not shown in the game)
 
 suppressPackageStartupMessages({
   library(data.table)
@@ -36,6 +39,9 @@ setkey(kept, code)
 
 con <- fread(file.path(root, "prep", "concepts.csv"), colClasses = "character", na.strings = NULL)
 cat("concepts.csv rows:", nrow(con), "\n")
+for (col in c("description", "description_status", "description_note")) if (!(col %in% names(con))) con[, (col) := ""]
+bad_status <- con[nzchar(description_status) & !(description_status %in% c("draft", "checked"))]
+if (nrow(bad_status)) stop("description_status must be draft or checked: ", paste(bad_status$name, collapse = ", "))
 stopifnot(!anyDuplicated(con$id), !anyDuplicated(tolower(con$name)))
 bad_dom <- con[!(domain %in% DOMAINS)]
 if (nrow(bad_dom)) stop("Unknown domain in concepts.csv: ", paste(bad_dom$name, bad_dom$domain, sep = " -> ", collapse = "; "))
@@ -78,7 +84,8 @@ for (i in seq_len(nrow(con))) {
   rows[[length(rows) + 1]] <- list(
     id = as.integer(r$id), name = r$name, domain = r$domain, rep = rep, sign = cc$sign[1],
     codes = paste0(ifelse(cc$sign < 0, "-", ""), cc$code),
-    description = paste0(if (cc$sign[1] < 0) "(sign flipped) " else "", k$description),
+    description = trimws(r$description),
+    field = paste0(if (cc$sign[1] < 0) "(sign flipped) " else "", k$description),
     members = kept[cc$code, description],
     synonyms = { s <- trimws(strsplit(r$synonyms, "|", fixed = TRUE)[[1]]); unique(s[nzchar(s)]) },
     answerable = answerable, h2_z = round(k$h2_z, 2)
@@ -100,7 +107,7 @@ stopifnot(isTRUE(all.equal(RGo, t(RGo))), all(diag(RGo) == 1),
 cat("\nrg matrix checks: symmetric, diagonal 1, within [-1, 1] -- OK\n")
 
 traits <- lapply(rows, function(x) list(
-  id = x$id, codes = I(x$codes), name = x$name, description = x$description,
+  id = x$id, codes = I(x$codes), name = x$name, description = x$description, field = x$field,
   members = I(x$members), synonyms = I(x$synonyms), domain = x$domain,
   answerable = x$answerable, familiar = TRUE, h2_z = x$h2_z
 ))
@@ -116,6 +123,8 @@ dt <- data.table(domain = vapply(rows, `[[`, "", "domain"), answerable = vapply(
 cat("==== counts ====\n")
 cat("concepts:          ", length(rows), "\n")
 cat("answerable:        ", sum(dt$answerable), "\n")
+cat("descriptions:      ", sum(nzchar(con$description)), "of", nrow(con), "(",
+    sum(con$description_status == "checked"), "checked )\n")
 cat(sprintf("pairs not estimated: %.1f%%\n", 100 * mean(is.na(RGo[upper.tri(RGo)]))))
 cat(sprintf("pairs with |rg| < 0.1: %.1f%%\n", 100 * mean(abs(RGo[upper.tri(RGo)]) < 0.1, na.rm = TRUE)))
 print(dt[, .(concepts = .N, answerable = sum(answerable)), by = domain][order(match(domain, DOMAINS))])

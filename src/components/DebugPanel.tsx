@@ -1,3 +1,4 @@
+import Rg from "./Rg";
 import { useMemo, useState } from "react";
 import { ANCHOR_MAX_RG, ANCHOR_MAX_SE, type RadiusScale } from "../config";
 import { rgTextColour as colour } from "../theme";
@@ -64,7 +65,7 @@ export default function DebugPanel(p: Props) {
           <div><b>Puzzle id:</b> {p.puzzleId}</div>
           <div><b>Answer:</b> {answer.name} <span className="muted">(id {answer.id}, {answer.domain}, h2 z {answer.h2_z})</span></div>
           <div className="muted small">codes: {answer.codes.join(", ")}</div>
-          <div className="muted small">UKB: {answer.description}</div>
+          <div className="muted small">UKB: {answer.field}</div>
           <div className="muted small">pool: {p.pool.length} answers · board: {p.data.traits.length} traits</div>
         </div>
         <div className="dbg-controls">
@@ -106,7 +107,7 @@ export default function DebugPanel(p: Props) {
 
       <h4>Anchors</h4>
       <table className="dbg-table">
-        <thead><tr><th>Band</th><th>Drawn from</th><th>Trait</th><th>Wedge</th><th>rg</th><th>SE</th><th>Rules</th></tr></thead>
+        <thead><tr><th>Band</th><th>Drawn from</th><th>Trait</th><th>Wedge</th><th><Rg /></th><th>SE</th><th>Rules</th></tr></thead>
         <tbody>
           {p.anchors.map((a) => {
             const t = p.data.byId.get(a.id)!;
@@ -152,10 +153,10 @@ export default function DebugPanel(p: Props) {
         </div>
       )}
 
-      <h4>Answer's rg row <input placeholder="filter" value={filter} onChange={(e) => setFilter(e.target.value)} /></h4>
+      <h4>Answer's <Rg /> row <input placeholder="filter" value={filter} onChange={(e) => setFilter(e.target.value)} /></h4>
       <div className="dbg-row">
         <table className="dbg-table">
-          <thead><tr><th>Rank</th><th>Trait</th><th>Wedge</th><th>rg</th><th>SE</th></tr></thead>
+          <thead><tr><th>Rank</th><th>Trait</th><th>Wedge</th><th><Rg /></th><th>SE</th></tr></thead>
           <tbody>
             {shown.map((r) => (
               <tr key={r.t.id}>

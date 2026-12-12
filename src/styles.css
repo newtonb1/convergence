@@ -10,12 +10,18 @@ body {
   letter-spacing: 0.04em;
   text-transform: uppercase;
 }
-/* film grain over everything, about 8% */
+/* film grain over everything but the board, about 8% */
+:root { --board-mask: radial-gradient(circle at var(--board-x, -9999px) var(--board-y, -9999px),
+  transparent 0, transparent var(--board-r, 0px), var(--bg) calc(var(--board-r, 0px) + 40px)); }
 body::after {
   content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 50; opacity: 0.08;
+  -webkit-mask-image: var(--board-mask); mask-image: var(--board-mask);
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.5 0 0 0 0 0.5 0 0 0 0 0.5 0 0 0 1.6 -0.3'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
 }
 *, *::before, *::after { font-style: normal; }
+/* r_g: a lowercase r with a subscript g, in whatever text it sits in */
+.rg-sym { text-transform: none; letter-spacing: 0; }
+.rg-sym sub { font-size: 0.72em; vertical-align: -0.28em; line-height: 0; margin-left: 0.02em; }
 b, strong, h1, h2, h3, h4, th { font-weight: 400; }
 
 button { font: inherit; letter-spacing: inherit; text-transform: inherit; color: var(--ink); background: none;
@@ -49,17 +55,12 @@ button.on { color: var(--ink); border-bottom-color: var(--ink); }
 .app.with-debug main { height: calc(100dvh - 90px); }
 
 /* ---- header ---- */
-header { flex: 0 0 auto; display: flex; align-items: flex-end; justify-content: space-between; padding-bottom: 10px; }
+header { flex: 0 0 auto; display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between;
+  column-gap: 16px; row-gap: 4px; padding-bottom: 10px; }
 .wordmark { font-family: "DM Serif Display", serif; font-size: 48px; line-height: 1; margin: 0; letter-spacing: 0;
   text-transform: none; padding-bottom: 0.18em; }
 .wordmark .sub-g { font-size: 0.58em; vertical-align: -0.34em; line-height: 0; margin: 0 0.06em 0 0.04em; }
-/* Motion-blur test on the wordmark. Remove the "motion" class (and the svg filter in App.tsx) to undo. */
-.defs-only { position: absolute; width: 0; height: 0; overflow: hidden; }
-.wordmark.motion { position: relative; }
-.wordmark.motion .wm-text { position: relative; }
-.wordmark.motion .wm-blur { position: absolute; left: 0; top: 0; pointer-events: none;
-  filter: url(#motion-blur); opacity: 0.55; transform: translateX(12px); }
-.header-right { display: flex; align-items: baseline; gap: 18px; }
+.header-right { margin-left: auto; display: flex; align-items: baseline; gap: 18px; }
 button.help { font-family: "DM Serif Display", serif; font-size: 22px; color: var(--ink-dim); text-decoration: none;
   padding: 0 4px; line-height: 1; }
 button.help:hover:not(:disabled) { color: var(--ink); background: none; }
@@ -81,9 +82,9 @@ button.help:hover:not(:disabled) { color: var(--ink); background: none; }
 
 /* ---- layout ---- */
 main { flex: 1 1 auto; min-height: 0; display: flex; gap: 40px; align-items: stretch; }
-.board-col { flex: 1 1 auto; min-width: 0; min-height: 0; display: flex; }
+.board-col { flex: 1 1 auto; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
 aside { flex: 0 0 360px; display: flex; flex-direction: column; gap: 28px; padding-top: 24px; min-height: 0;
-  overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
+  overflow-y: auto; overflow-x: hidden; scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
 /* Narrow screens stack the board over the column, so the page itself has to scroll there. */
 @media (max-width: 1000px) {
   .app { height: auto; overflow: visible; }
@@ -97,31 +98,64 @@ aside { flex: 0 0 360px; display: flex; flex-direction: column; gap: 28px; paddi
 }
 
 /* ---- board ---- */
-.board { position: relative; flex: 1 1 auto; min-height: 0; }
+.board { position: relative; flex: 1 1 auto; min-height: 0; overflow: clip; }
 .board svg { width: 100%; height: 100%; display: block; overflow: visible; }
 .board svg text { font-family: "DM Serif Text", serif; }
-.board .b-label, .board .b-domain { letter-spacing: 0.04em; }
 .board .b-domain { letter-spacing: 0.12em; }
+.board .b-axis { text-transform: none; letter-spacing: 0.04em; }
 .board .b-display { font-family: "DM Serif Display", serif; }
-.tip { position: absolute; pointer-events: none; background: var(--bg); border-top: 1px solid var(--line);
-  border-bottom: 1px solid var(--line); padding: 6px 2px; font-size: 13px; color: var(--ink-dim);
-  white-space: nowrap; z-index: 5; }
-.tip-title { color: var(--ink); }
+.board .bubble { cursor: default; outline: none; }
+.board-caption { flex: 0 0 auto; min-height: 20px; text-align: center; font-size: 13px; letter-spacing: 0.12em;
+  color: var(--ink-dim); }
+
+/* revealed label beside a bubble that just landed (baseline at `top`) */
+.b-reveal { position: absolute; font-size: 13px; line-height: 1; white-space: nowrap; color: var(--ink);
+  transform: translateY(-0.8em); pointer-events: none;
+  text-shadow: 0 0 2px var(--bg), 0 0 3px var(--bg), 0 0 4px var(--bg); }
+.b-reveal-rg { margin-left: 8px; }
+
+/* hover card: text over a --bg fade; the hovered bubble and link are redrawn between the two */
+.card-fade { pointer-events: none; z-index: 5; }
+.card-lift { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 6; overflow: visible; }
+.card { position: absolute; z-index: 7; width: max-content; max-width: min(240px, calc(50% - 24px)); pointer-events: none; font-size: 13px; letter-spacing: 0.12em;
+  color: var(--ink-dim); display: flex; flex-direction: column; gap: 2px; }
+.card .card-name { font-size: 15px; letter-spacing: 0.04em; color: var(--ink); }
+.card .card-rg { font-size: 15px; letter-spacing: 0.04em; font-variant-numeric: tabular-nums; }
+.card .card-desc { margin-top: 4px; letter-spacing: 0.04em; line-height: 1.35; }
+
+/* ---- motion (timings come in as variables from src/motion.ts) ---- */
+.m-draw { animation: m-draw var(--dur) var(--ease) var(--d) both; }
+@keyframes m-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+.m-pop { transform-box: fill-box; transform-origin: center; animation: m-pop var(--dur) var(--ease) var(--d) both; }
+@keyframes m-pop { 0% { transform: scale(0); } 65% { transform: scale(1.18); } 100% { transform: scale(1); } }
+.m-fade { animation: m-in var(--dur) ease var(--d) both; }
+/* a soft-edged mask sweeps left to right, then the text holds and fades */
+.reveal { display: inline-block;
+  -webkit-mask-image: linear-gradient(90deg, var(--bg) 0 38%, transparent 62% 100%);
+  mask-image: linear-gradient(90deg, var(--bg) 0 38%, transparent 62% 100%);
+  -webkit-mask-size: 300% 100%; mask-size: 300% 100%; -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat;
+  animation: m-sweep var(--rv) ease-out var(--d) both, m-out var(--fd) ease var(--fo) forwards; }
+@keyframes m-sweep { from { -webkit-mask-position: 100% 0; mask-position: 100% 0; }
+  to { -webkit-mask-position: 0 0; mask-position: 0 0; } }
+.reveal.reduced { -webkit-mask-image: none; mask-image: none;
+  animation: m-in var(--rv) ease var(--d) both, m-out var(--fd) ease var(--fo) forwards; }
+@keyframes m-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes m-out { from { opacity: 1; } to { opacity: 0; } }
 
 /* ---- input ---- */
 .search { position: relative; }
-.search-label { display: block; font-size: 13px; letter-spacing: 0.12em; color: var(--ink-dim); margin-bottom: 4px; }
-.search input { width: 100%; font: inherit; font-size: 20px; letter-spacing: 0.04em; text-transform: uppercase;
+.search-label { position: relative; z-index: 11; display: block; font-size: 13px; letter-spacing: 0.12em; color: var(--ink-dim); margin-bottom: 4px; }
+.search input { position: relative; z-index: 11; width: 100%; font: inherit; font-size: 20px; letter-spacing: 0.04em; text-transform: uppercase;
   color: var(--ink); caret-color: var(--red); background: none; border: none; border-radius: 0;
   border-bottom: 1px solid var(--line-strong); padding: 4px 0 6px; outline: none; }
 .search input:focus { border-bottom-color: var(--ink-dim); }
-.matches { list-style: none; margin: 0; padding: 4px 0 0; position: absolute; left: 0; right: 0; z-index: 10;
-  background: var(--bg); }
-.matches li { padding: 6px 0; color: var(--ink-dim); cursor: pointer; border-bottom: 1px solid var(--line-soft); }
-.matches li.active { background: var(--surface); }
+.matches { list-style: none; margin: 0; padding: 4px 0 0; position: absolute; left: 0; right: 0; z-index: 10; }
+.matches li { position: relative; padding: 6px 0; color: var(--ink-dim); cursor: pointer; }
+.matches li.matches-fade { position: absolute; z-index: -1; padding: 0; pointer-events: none; }
+.matches li.active { text-decoration: underline; text-decoration-color: var(--ink-dim); text-underline-offset: 4px;
+  text-decoration-thickness: 1px; }
 .matches .hl { color: var(--ink); }
 .matches li.used, .matches li.used .hl { color: var(--ink-faint); text-decoration: line-through; cursor: default; }
-.m-via { color: var(--ink-dim); }
 .search-note { font-size: 13px; letter-spacing: 0.12em; color: var(--ink-dim); margin-top: 8px; }
 .search-note button.link { color: var(--ink); padding: 0; font-size: 13px; letter-spacing: 0.04em; }
 .search-note.feedback { display: flex; gap: 14px; align-items: baseline; font-size: 15px; letter-spacing: 0.04em; }
@@ -132,19 +166,28 @@ aside { flex: 0 0 360px; display: flex; flex-direction: column; gap: 28px; paddi
 .hint-label { font-size: 13px; letter-spacing: 0.12em; color: var(--ochre); }
 .hint-head { font-size: 20px; color: var(--ochre); margin: 2px 0 4px; }
 .hint-body, .hint-rel { font-size: 14px; color: var(--ink-dim); }
+.hint-rel { display: flex; align-items: center; gap: 8px; }
+.swatch { display: inline-block; width: 9px; height: 9px; border-radius: 50%; flex: 0 0 auto; }
 
 /* ---- guess list ---- */
 table.guesses { width: 100%; border-collapse: collapse; }
+.guesses th { padding: 0 0 6px; font-size: 13px; letter-spacing: 0.12em; color: var(--ink-dim); text-align: left;
+  border-bottom: 1px solid var(--line); white-space: nowrap; }
+.guesses th.rg, .guesses th.rank { text-align: right; }
 .guesses td { padding: 7px 0; border-bottom: 1px solid var(--line-soft); vertical-align: baseline; font-size: 15px; }
 .guesses .num { width: 34px; color: var(--ink-dim); }
+.guesses .sw { width: 22px; }
+.guesses td.sw .swatch { vertical-align: 0.05em; }
 .guesses .name { padding-right: 10px; }
 .guesses .rg { width: 62px; text-align: right; font-variant-numeric: tabular-nums; }
 .guesses .rank { width: 52px; text-align: right; color: var(--ink-dim); }
-.guesses tr.anchor .name { color: var(--ink-dim); }
 .guesses tr.latest td { background: var(--surface); }
-.guesses tr:hover td { background: var(--surface); }
-.guesses tr td:first-child { padding-left: 6px; }
-.guesses tr td:last-child { padding-right: 6px; }
+.guesses tbody tr:hover td { background: var(--surface); }
+.guesses tbody tr { outline: none; }
+.guesses tbody tr:focus-visible td { background: var(--surface); }
+.guesses tr td:first-child, .guesses tr th:first-child { padding-left: 6px; }
+.guesses tr td:last-child, .guesses tr th:last-child { padding-right: 6px; }
+@media (max-width: 380px) { .guesses .rank-of { display: none; } }
 
 /* ---- end state ---- */
 .end { display: flex; flex-direction: column; gap: 10px; }

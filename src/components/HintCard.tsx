@@ -1,4 +1,5 @@
 import { DOMAIN_LABELS, type Domain } from "../config";
+import { tk } from "../theme";
 import type { Data } from "../types";
 
 interface Props {
@@ -26,7 +27,10 @@ export default function HintCard(p: Props) {
           <div className="hint-label">Hint 2</div>
           <div className="hint-head">Closest relatives</div>
           {p.relatives.map((id) => (
-            <div key={id} className="hint-rel">✦ {name(id)}</div>
+            <div key={id} className="hint-rel">
+              <span className="swatch" style={{ background: tk("--ochre") }} />
+              {name(id)}
+            </div>
           ))}
         </div>
       )}

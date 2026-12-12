@@ -201,6 +201,18 @@ export function Game({ data }: { data: Data }) {
     setUrl({ answer: String(id) });
   };
 
+  // The hover card: one trait at a time, opened from its bubble or its row in the side table.
+  const [focusId, setFocusId] = useState<number | null>(null);
+  useEffect(() => {
+    // A tap anywhere but a bubble or a row closes it.
+    const onDown = (e: PointerEvent) => {
+      const el = e.target as Element | null;
+      if (!el?.closest?.("[data-bubble], [data-trait-row]")) setFocusId(null);
+    };
+    document.addEventListener("pointerdown", onDown);
+    return () => document.removeEventListener("pointerdown", onDown);
+  }, []);
+
   const answer = data.byId.get(answerId)!;
   const lastId = guesses[guesses.length - 1];
   const lastGuess =
@@ -217,19 +229,12 @@ export function Game({ data }: { data: Data }) {
     <div className={showDebug ? "app with-debug" : "app"}>
       <Backdrop />
       <header>
-        {/* Motion-blur test: a copy blurred horizontally only, trailing right of the crisp wordmark. */}
-        <svg className="defs-only" aria-hidden="true">
-          <filter id="motion-blur" x="-30%" y="0" width="160%" height="100%">
-            <feGaussianBlur stdDeviation="9 0" />
-          </filter>
-        </svg>
-        <h1 className="wordmark motion" aria-label="Convergence">
-          <span className="wm-blur" aria-hidden="true">conver<span className="sub-g">g</span>ence</span>
-          <span className="wm-text" aria-hidden="true">conver<span className="sub-g">g</span>ence</span>
+        <h1 className="wordmark" aria-label="Convergence">
+          <span aria-hidden="true">conver<span className="sub-g">g</span>ence</span>
         </h1>
         <div className="header-right">
           <div className="count" aria-label={`${guesses.length} of ${MAX_GUESSES} guesses used`}>
-            {two(guesses.length)} / {MAX_GUESSES}
+            {two(guesses.length)} / {MAX_GUESSES} guesses
           </div>
           <button className="link help" aria-label="How to play" onClick={() => setShowIntro(true)}>?</button>
         </div>
@@ -249,6 +254,8 @@ export function Game({ data }: { data: Data }) {
             hintDomain={hintDomain}
             hintRelatives={hintRelatives}
             scale={scale}
+            focusId={focusId}
+            onFocusId={setFocusId}
           />
         </section>
         <aside>
@@ -262,7 +269,8 @@ export function Game({ data }: { data: Data }) {
               <HintCard data={data} domain={hintDomain} examples={hintExamples} relatives={hintRelatives} />
             </>
           )}
-          <GuessList data={data} answerId={answerId} guesses={guesses} anchors={anchors} ranking={ranking} />
+          <GuessList data={data} answerId={answerId} guesses={guesses} anchors={anchors} hintRelatives={hintRelatives}
+            ranking={ranking} onFocusId={setFocusId} />
         </aside>
       </main>
 
