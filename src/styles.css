@@ -18,6 +18,12 @@ body::after {
   -webkit-mask-image: var(--board-mask); mask-image: var(--board-mask);
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.5 0 0 0 0 0.5 0 0 0 0 0.5 0 0 0 1.6 -0.3'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
 }
+/* the board has no grain, so it gets the shade the grain gives the rest of the page, with the same soft edge */
+body::before {
+  content: ""; position: fixed; inset: 0; pointer-events: none; z-index: -2;
+  background: radial-gradient(circle at var(--board-x, -9999px) var(--board-y, -9999px),
+    var(--board-bg) 0, var(--board-bg) var(--board-r, 0px), transparent calc(var(--board-r, 0px) + 40px));
+}
 *, *::before, *::after { font-style: normal; }
 /* r_g: a lowercase r with a subscript g, in whatever text it sits in */
 .rg-sym { text-transform: none; letter-spacing: 0; }
@@ -106,7 +112,8 @@ aside { flex: 0 0 360px; display: flex; flex-direction: column; gap: 28px; paddi
 }
 
 /* ---- board ---- */
-.board { position: relative; flex: 1 1 auto; min-height: 0; overflow: clip; }
+/* on the board, --bg means the board's shade, so label halos and the hover card's fade match it */
+.board { --bg: var(--board-bg); position: relative; flex: 1 1 auto; min-height: 0; overflow: clip; }
 .board svg { width: 100%; height: 100%; display: block; overflow: visible; }
 .board svg text { font-family: "DM Serif Text", serif; }
 .board .b-domain { letter-spacing: 0.12em; }
@@ -165,6 +172,23 @@ aside { flex: 0 0 360px; display: flex; flex-direction: column; gap: 28px; paddi
   -webkit-mask-size: 300% 100%; mask-size: 300% 100%; -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat;
   animation: m-sweep var(--rv) ease-out both; }
 .reveal-in.reduced { -webkit-mask-image: none; mask-image: none; animation: m-in var(--rv) ease both; }
+/* ---- the win sequence (timings in --d / --dur from src/motion.ts) ---- */
+/* step 1: the disc swells and its halo brightens, then both settle; the "?" fades */
+.m-win-swell { transform-box: fill-box; transform-origin: center; animation: m-win-swell var(--dur) ease-in-out var(--d) both; }
+@keyframes m-win-swell { 0%, 100% { transform: scale(1); } 55% { transform: scale(1.18); } }
+.m-win-halo { animation: m-win-halo var(--dur) ease-in-out var(--d) both; }
+@keyframes m-win-halo { 0%, 100% { fill-opacity: 0.16; } 55% { fill-opacity: 0.45; } }
+.m-win-q { animation: m-out var(--dur) ease-in var(--d) both; }
+/* a band of light from the centre out to the rg 0 ring; each ring brightens as it passes */
+.m-win-band { transform-box: view-box; opacity: 0; animation: m-win-band var(--dur) linear var(--d) both; }
+@keyframes m-win-band { 0% { transform: scale(0.05); opacity: 0; } 12% { opacity: 1; } 82% { opacity: 1; }
+  100% { transform: scale(1); opacity: 0; } }
+.m-win-ring { animation: m-win-ring var(--dur) ease-in-out var(--d); }
+@keyframes m-win-ring { 40% { stroke: var(--ink); } }
+/* the answer's name under the centre (same type and halo as the caption) */
+.b-answer { z-index: 3; }
+/* step 2: the unexpected connection's label is laid out like the hover card */
+.card.ux-card { display: flex; }
 .reveal.reduced { -webkit-mask-image: none; mask-image: none;
   animation: m-in var(--rv) ease var(--d) both, m-out var(--fd) ease var(--fo) forwards; }
 @keyframes m-in { from { opacity: 0; } to { opacity: 1; } }
@@ -225,9 +249,16 @@ table.guesses { width: 100%; border-collapse: collapse; }
 /* end screen: the result, the unexpected connection, then tabs; only the tab's own content ever scrolls */
 .end { display: flex; flex-direction: column; gap: 18px; flex: 1 1 auto; min-height: 0; }
 .end-result { display: flex; flex-direction: column; gap: 10px; }
-.end-tabs { display: flex; gap: 18px; border-bottom: 1px solid var(--line); padding-bottom: 6px; }
-.end-tab { flex: 1 1 auto; min-height: 0; overflow-y: auto; scrollbar-width: none; margin-top: -8px; }
-.end-tab::-webkit-scrollbar { display: none; }
+/* accordion: one section open at a time; only the open section's rows can scroll */
+.accordion { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; border-top: 1px solid var(--line); }
+.acc-section { display: flex; flex-direction: column; min-height: 0; border-bottom: 1px solid var(--line); }
+.acc-section.open { flex: 1 1 auto; }
+button.acc-head { display: flex; justify-content: space-between; align-items: baseline; width: 100%; padding: 9px 0;
+  text-align: left; }
+.acc-sign { font-size: 15px; letter-spacing: 0; line-height: 1; }
+.acc-body { min-height: 0; overflow-y: auto; scrollbar-width: none; padding-bottom: 10px; }
+.acc-body::-webkit-scrollbar { display: none; }
+.ux-desc { font-size: 13px; color: var(--ink-dim); letter-spacing: 0.04em; line-height: 1.35; margin-top: 4px; }
 .end-label, .end-sub { font-size: 13px; letter-spacing: 0.12em; color: var(--ink-dim); }
 .end-sub { margin-bottom: 4px; }
 .end-answer { font-family: "DM Serif Display", serif; font-size: 36px; line-height: 1.05; letter-spacing: 0.02em; }

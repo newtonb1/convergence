@@ -1,8 +1,10 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { DOMAIN_LABELS, MAX_GUESSES } from "../config";
+import { LABEL_REVEAL_MS, REDUCED_FADE_MS, prefersReducedMotion } from "../motion";
 import { msUntilNextDaily, shareDate, type Stats } from "../progress";
 import { rgOf, shareBlock, type Ranking } from "../puzzle";
 import { fmtRg, rgColour, rgTextColour, two } from "../theme";
+import Rg from "./Rg";
 import type { Data } from "../types";
 
 interface Props {
@@ -14,11 +16,20 @@ interface Props {
   daily: string | null; // the daily's date; null in Practice
   stats: Stats | null; // Daily only
   unexpectedId: number | null;
-  onAgain: (() => void) | null; // Practice only: a finished daily stays locked
-  guessList: ReactNode; // the side table, shown under its own tab
+  guessList: ReactNode; // the side table, shown in YOUR GUESSES
+  stage: number; // how much has appeared: 1 result, 2 + unexpected connection, 3 + accordion (0: nothing yet)
+  animate: boolean; // parts reveal as they appear (the win sequence); false when returning to a finished game
 }
 
-const RELATIVES = 5;
+/** The existing left-to-right reveal, for a part of the panel that appears during the win sequence. */
+function Appear({ on, children, className }: { on: boolean; children: ReactNode; className?: string }) {
+  const reduced = prefersReducedMotion();
+  if (!on) return <div className={className}>{children}</div>;
+  const style = { "--rv": `${reduced ? REDUCED_FADE_MS : LABEL_REVEAL_MS}ms` } as CSSProperties;
+  return <div className={`${className ?? ""} reveal-in${reduced ? " reduced" : ""}`} style={style}>{children}</div>;
+}
+
+const CLOSEST = 5; // CLOSEST TRAITS: the answer's highest-rg traits, guessed or not
 const COPIED_MS = 2000; // "Copied" turns back into "Copy" after this
 
 /** "04:12:09" until the next daily, counting down live. */
@@ -71,17 +82,19 @@ function StatsBlock({ stats, today }: { stats: Stats; today: number | null }) {
   );
 }
 
-type Tab = "stats" | "guesses" | "relatives";
+type Section = "guesses" | "closest" | "stats";
 
-/** Replaces the input and hint card once the game is over: the result up top, the details under tabs. */
+/** Replaces the input and hint card once the game is over: result, unexpected connection, then an accordion. */
 export default function EndState(p: Props) {
   const [copied, setCopied] = useState(false);
   const copiedTimer = useRef<number>();
   useEffect(() => () => window.clearTimeout(copiedTimer.current), []);
-  const [tab, setTab] = useState<Tab>(p.stats ? "stats" : "guesses");
+  // YOUR GUESSES starts open; opening another closes it; clicking the open one closes it.
+  const [open, setOpen] = useState<Section | null>("guesses");
+  const [opened, setOpened] = useState(false); // a section was opened by the player, so its rows reveal
   const answer = p.data.byId.get(p.answerId)!;
   const rgs = p.guesses.map((g) => (g === p.answerId ? 1 : rgOf(p.data, p.answerId, g)));
-  const relatives = [...p.ranking.rank.entries()].sort((a, b) => a[1] - b[1]).slice(0, RELATIVES);
+  const closest = [...p.ranking.rank.entries()].sort((a, b) => a[1] - b[1]).slice(0, CLOSEST);
   const result = p.won ? `Found in ${two(p.guesses.length)}` : "Not found";
 
   const flashCopied = () => {
@@ -109,67 +122,95 @@ export default function EndState(p: Props) {
 
   const ux = p.unexpectedId !== null ? p.data.byId.get(p.unexpectedId) : undefined;
   const uxRg = ux ? rgOf(p.data, p.answerId, ux.id) : null;
-  const tabs: [Tab, string][] = [
-    ...(p.stats ? [["stats", "Stats"] as [Tab, string]] : []),
-    ["guesses", "Guesses"],
-    ["relatives", "Closest relatives"],
+  const sections: [Section, string][] = [
+    ["guesses", "Your guesses"],
+    ["closest", "Closest traits"],
+    ...(p.stats ? [["stats", "Stats"] as [Section, string]] : []),
   ];
+  const toggle = (k: Section) => {
+    setOpened(true);
+    setOpen((o) => (o === k ? null : k));
+  };
+
+  const body = (k: Section) => {
+    if (k === "guesses") return p.guessList;
+    if (k === "stats") return p.stats && <StatsBlock stats={p.stats} today={p.won ? p.guesses.length : null} />;
+    return (
+      <table className="guesses">
+        <thead>
+          <tr>
+            <th className="sw" aria-hidden="true" />
+            <th className="name">Trait</th>
+            <th className="rg"><Rg /></th>
+            <th className="rank">Rank</th>
+          </tr>
+        </thead>
+        <tbody>
+          {closest.map(([id, rank]) => {
+            const rg = rgOf(p.data, p.answerId, id);
+            return (
+              <tr key={id}>
+                <td className="sw"><span className="swatch" style={{ background: rgColour(rg) }} /></td>
+                <td className="name">{p.data.byId.get(id)!.name}</td>
+                <td className="rg" style={{ color: rgTextColour(rg) }}>{fmtRg(rg)}</td>
+                <td className="rank">#{rank}</td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    );
+  };
 
   return (
     <section className="end">
-      <div className="end-result">
-        <div className="end-label">{result}</div>
-        <div className="end-answer">{answer.name}</div>
-        <div className="strip" aria-hidden="true">
-          {Array.from({ length: MAX_GUESSES }, (_, i) => (
-            <span key={i} className={i < rgs.length ? "sq" : "sq empty"}
-              style={i < rgs.length ? { background: rgColour(rgs[i]) } : undefined} />
-          ))}
-        </div>
-        <div className="end-actions">
-          <button className="quiet" onClick={share}>{copied ? "Copied" : "Copy"}</button>
-          {p.onAgain && <button className="quiet" onClick={p.onAgain}>Again</button>}
-          {p.daily && <Countdown date={p.daily} />}
-        </div>
-      </div>
+      {p.stage >= 1 && (
+        <Appear on={p.animate} className="end-result">
+          <div className="end-label">{result}</div>
+          <div className="end-answer">{answer.name}</div>
+          <div className="strip" aria-hidden="true">
+            {Array.from({ length: MAX_GUESSES }, (_, i) => (
+              <span key={i} className={i < rgs.length ? "sq" : "sq empty"}
+                style={i < rgs.length ? { background: rgColour(rgs[i]) } : undefined} />
+            ))}
+          </div>
+          <div className="end-actions">
+            <button className="quiet" onClick={share}>{copied ? "Copied" : "Copy"}</button>
+            {p.daily && <Countdown date={p.daily} />}
+          </div>
+        </Appear>
+      )}
 
-      {ux && (
-        <div className="unexpected">
+      {p.stage >= 2 && ux && (
+        <Appear on={p.animate} className="unexpected">
           <div className="end-sub">Unexpected connection</div>
           <div className="ux-line">
             <span className="ux-name">{ux.name}</span>
             <span className="ux-rg" style={{ color: rgTextColour(uxRg) }}>{fmtRg(uxRg)}</span>
           </div>
           <div className="ux-domain">{DOMAIN_LABELS[ux.domain]}</div>
-        </div>
+          {ux.description && <div className="ux-desc">{ux.description}</div>}
+        </Appear>
       )}
 
-      <div className="end-tabs" role="tablist">
-        {tabs.map(([k, label]) => (
-          <button key={k} role="tab" aria-selected={tab === k} className={tab === k ? "quiet on" : "quiet"}
-            onClick={() => setTab(k)}>{label}</button>
-        ))}
-      </div>
-      <div className="end-tab" role="tabpanel">
-        {tab === "stats" && p.stats && <StatsBlock stats={p.stats} today={p.won ? p.guesses.length : null} />}
-        {tab === "guesses" && p.guessList}
-        {tab === "relatives" && (
-          <table className="guesses">
-            <tbody>
-              {relatives.map(([id, rank]) => {
-                const rg = rgOf(p.data, p.answerId, id);
-                return (
-                  <tr key={id}>
-                    <td className="name">{p.data.byId.get(id)!.name}</td>
-                    <td className="rg" style={{ color: rgTextColour(rg) }}>{fmtRg(rg)}</td>
-                    <td className="rank">#{rank}</td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        )}
-      </div>
+      {p.stage >= 3 && (
+        <Appear on={p.animate} className="accordion">
+          {sections.map(([k, label]) => (
+            <div key={k} className={open === k ? "acc-section open" : "acc-section"}>
+              <button className={open === k ? "quiet on acc-head" : "quiet acc-head"} aria-expanded={open === k}
+                onClick={() => toggle(k)}>
+                <span>{label}</span>
+                <span className="acc-sign" aria-hidden="true">{open === k ? "−" : "+"}</span>
+              </button>
+              {open === k && (
+                <Appear key={k} on={opened} className="acc-body">
+                  {body(k)}
+                </Appear>
+              )}
+            </div>
+          ))}
+        </Appear>
+      )}
     </section>
   );
 }

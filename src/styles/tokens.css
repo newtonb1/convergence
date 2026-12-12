@@ -1,6 +1,7 @@
 /* Every colour in Convergence is defined here and nowhere else. Greys are neutral to warm; no pure black or white. */
 :root {
-  --bg: #1E1E1D;          /* page background */
+  --bg: #1E1E1D;          /* page background, under the film grain */
+  --board-bg: #242423;    /* the board, which has no grain: --bg as it looks with the grain over it */
   --surface: #262625;     /* latest guess row, hover */
   --line-soft: #2C2C2B;   /* row dividers */
   --line: #3B3B39;        /* rg 0 ring */

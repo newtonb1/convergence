@@ -9,6 +9,8 @@ import { measure, placeLabels, type ArcRegion, type Box, type LabelReq } from ".
 import {
   CAPTION_AFTER_MS, CAPTION_DELAY_MS, CAPTION_HOLD_MS, DRAW_EASE, GUESS_DRAW_MS, HOVER_FADE_MS, HOVER_OUT_MS, HOVER_REVEAL_MS, LABEL_FADE_MS, LABEL_HOLD_MS, LABEL_REVEAL_MS, OPENING_DRAW_MS, OPENING_JITTER_MS,
   OPENING_STAGGER_MS, POP_EASE, POP_MS, REDUCED_FADE_MS, RESTORE_FADE_MS, prefersReducedMotion,
+  CONNECTION_DRAW_MS, CONNECTION_LABEL_FADE_MS, CONNECTION_LABEL_REVEAL_MS, NETWORK_LINE_DRAW_MS, WIN_CENTRE_MS,
+  WIN_NAME_REVEAL_MS, WIN_RING_PULSE_MS, networkStarts, type WinTimeline,
 } from "../motion";
 import { rgOf, rngFrom, type Ranking } from "../puzzle";
 import { BAND_TOKENS, fmtRg, rgColour, rgTextColour, tk } from "../theme";
@@ -29,7 +31,9 @@ interface Props {
   scale: RadiusScale;
   focusId: number | null; // trait whose hover card is open (opened from its bubble)
   onFocusId: (id: number | null) => void;
-  endLabelId: number | null; // end of game: the unexpected connection, labelled once when the end screen appears
+  /** End of game. mode: "play" runs the win sequence, "fade" its reduced-motion form, "done" the finished state,
+   * "none" while the game is on. uxId: the unexpected connection. */
+  end: { mode: "none" | "play" | "fade" | "done"; uxId: number | null; timeline: WinTimeline };
 }
 
 const RING_RGS = [0.75, 0.5, 0.25];
@@ -44,7 +48,10 @@ const LINK_BEND = 30; // max sideways offset of a link's control point
 const LINK_STEP = 3; // board units between the points a link is drawn through
 /** A link's wobble: [amplitude, wavelength] in board units, from a slow sway down to a fine tremor. */
 const LINK_WOBBLE: [number, number][] = [[1.6, 38], [0.8, 13], [0.45, 5.5]];
-const END_LINK_MIN = 0.25; // end of game: concepts at |rg| >= this get a faint link
+/** End of game: a network link's opacity follows its strength, from a faint thread up to a clear line. */
+const netOpacity = (rg: number) => 0.06 + 0.54 * Math.min(1, Math.abs(rg) / 0.7);
+const NAME_LINE_PX = 28.8; // line spacing of the answer's name under the centre (24 px type at line-height 1.2)
+const NAME_TOP_PX = 48; // from the centre to the name's first baseline
 const BOARD_R = 425; // board units around the centre covered by the ring and domain names
 const BUBBLE_PX = 7; // radius of every bubble
 const HIT_PX = 12; // radius of a bubble's pointer target
@@ -151,8 +158,8 @@ interface Opening {
   fresh: Set<string>; // keys added after the opening (new guesses and hints)
   land: Map<number, number>; // starting trait id -> ms after t0 when its bubble has popped in
   labelled: Set<number>; // guesses that already had their label
-  endLabelled: boolean; // the unexpected connection has had its label
   caption: boolean; // this opening starts with the caption
+  finished: boolean; // the game was already over: nothing animates and no labels show
 }
 
 /** How long the caption takes from the start of the opening until the first branch may grow. */
@@ -163,7 +170,13 @@ function captionLead(reduced: boolean): number {
 }
 
 /** `withCaption`: the caption plays first and everything else waits for it to leave. */
-function makeOpening(key: string, anchors: Anchor[], existing: string[], reduced: boolean, withCaption: boolean): Opening {
+function makeOpening(
+  key: string, anchors: Anchor[], existing: string[], reduced: boolean, withCaption: boolean, finished: boolean,
+): Opening {
+  if (finished) {
+    const anim = new Map<string, Anim>([...anchors.map((a) => `a${a.id}`), ...existing].map((k) => [k, { kind: "none" }]));
+    return { key, t0: performance.now(), anim, fresh: new Set(), land: new Map(), labelled: new Set(), caption: false, finished };
+  }
   const rand = rngFrom(`opening:${key}`);
   const anim = new Map<string, Anim>();
   const land = new Map<number, number>();
@@ -183,7 +196,7 @@ function makeOpening(key: string, anchors: Anchor[], existing: string[], reduced
     end = Math.max(end, start + OPENING_DRAW_MS + POP_MS);
   });
   for (const k of existing) anim.set(k, reduced && !lead ? { kind: "none" } : { kind: "fade", delay: end });
-  return { key, t0: performance.now(), anim, fresh: new Set(), land, labelled: new Set(), endLabelled: false, caption: withCaption };
+  return { key, t0: performance.now(), anim, fresh: new Set(), land, labelled: new Set(), caption: withCaption, finished };
 }
 
 const ms = (n: number) => `${Math.round(n)}ms`;
@@ -288,6 +301,28 @@ export default function Board(p: Props) {
   const answer = p.data.byId.get(p.answerId)!;
   const showAll = p.gameOver || p.revealAll;
   const shownGuesses = p.guesses.filter((g) => g !== p.answerId);
+  const onBoard = (id: number) => p.anchors.some((a) => a.id === id) || shownGuesses.includes(id) || p.hintRelatives.includes(id);
+  const endMode = p.end.mode;
+  const tl = p.end.timeline;
+  // End of game: the unexpected connection gets a full bubble and link (unless it is already on the board), and
+  // every other trait joins the network, strongest |rg| first.
+  const uxId = p.gameOver && p.end.uxId !== null && !onBoard(p.end.uxId) ? p.end.uxId : null;
+  const network = useMemo(() => {
+    if (!showAll) return [];
+    return p.data.traits
+      .filter((t) => t.id !== p.answerId && t.id !== uxId && !onBoard(t.id))
+      .map((t) => ({ id: t.id, rg: rgOf(p.data, p.answerId, t.id) }))
+      .sort((a, b) => (b.rg === null ? -1 : Math.abs(b.rg)) - (a.rg === null ? -1 : Math.abs(a.rg)))
+      .map((t) => t.id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [showAll, p.data, p.answerId, uxId, p.anchors, p.guesses, p.hintRelatives]);
+  const netStart = useMemo(() => {
+    const st = networkStarts(network.length);
+    return new Map(network.map((id, i) => [id, st[i]]));
+  }, [network]);
+  /** How an end-of-game element arrives: drawn in the win sequence, faded under reduced motion, else static. */
+  const endAnim = (delay: number, dur: number): Anim =>
+    endMode === "play" ? { kind: "draw", delay, dur } : endMode === "fade" ? { kind: "fade", delay: 0 } : { kind: "none" };
   const domainPx = Math.max(MIN_TEXT_PX, Math.min(DOMAIN_MAX_PX, boardPx * DOMAIN_PX_PER_BOARD_PX));
   const domainSize = px(domainPx);
   const domainName = (d: Domain) => (boardPx < SHORT_NAMES_BELOW ? DOMAIN_SHORT : DOMAIN_LABELS)[d].toUpperCase();
@@ -308,6 +343,8 @@ export default function Board(p: Props) {
       reduced,
       // A finished game shows the answer under the centre instead, so it skips the caption.
       !showAll && p.anchors.length > 0,
+      // Returning to a finished game: the final state straight away, with no opening and no win sequence.
+      p.gameOver,
     );
   const op = opening.current;
   const animOf = (key: string): Anim => {
@@ -327,6 +364,11 @@ export default function Board(p: Props) {
   // Opening: the caption reveals under the centre first, holds and unwrites; then the starting traits grow out,
   // and each one's label reveals once its bubble lands.
   useEffect(() => {
+    if (op.finished) {
+      setLabels([]);
+      setCaption(null);
+      return;
+    }
     const now = performance.now() - op.t0;
     const ls = p.anchors.map((a) => ({
       key: `a${a.id}`,
@@ -352,19 +394,6 @@ export default function Board(p: Props) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [lastGuess, openingKey]);
 
-  // End of game: the unexpected connection gets the usual label beside its bubble, once per game. On a reload
-  // into a finished game it waits for the opening; otherwise it follows the last guess's line and bubble.
-  useEffect(() => {
-    if (p.endLabelId === null || op.endLabelled) return;
-    op.endLabelled = true;
-    const id = p.endLabelId;
-    const now = performance.now() - op.t0;
-    const opening = Math.max(0, ...[...op.land.values()].map((t) => t - now));
-    const delay = reduced ? 0 : Math.max(opening, GUESS_DRAW_MS + POP_MS);
-    setLabels((prev) => [...prev.filter((x) => x.id !== id), { key: `u${id}`, id, delay, hold: LABEL_HOLD_MS }]);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [p.endLabelId, openingKey]);
-
   const dropLabel = (key: string) => setLabels((prev) => prev.filter((l) => l.key !== key));
 
   // ---- revealed label layout: never over other text or another bubble ----
@@ -385,11 +414,12 @@ export default function Board(p: Props) {
       ...shownGuesses.map((g) => markBox(`g${g}`, g)),
       ...p.hintRelatives.map((h) => markBox(`h${h}`, h)),
       ...p.anchors.map((a) => markBox(`a${a.id}`, a.id)),
+      ...(uxId !== null ? [markBox(`u${uxId}`, uxId)] : []),
     ];
     const boxes: Box[] = [{ x0: CX - px(30), y0: CY - px(30), x1: CX + px(30), y1: CY + px(30) }];
     centreLines.forEach((ln, i) => {
       const w = measure(ln, centreSize, 0.04) * 1.08; // Display is a little wider than Text
-      const base = CY + px(48) + i * px(26);
+      const base = CY + px(NAME_TOP_PX) + i * px(NAME_LINE_PX);
       boxes.push({ x0: CX - w / 2, x1: CX + w / 2, y0: base - centreSize * 0.8, y1: base + centreSize * 0.15 });
     });
     if (caption) {
@@ -426,6 +456,14 @@ export default function Board(p: Props) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [labels, caption, p.anchors, p.guesses, p.hintRelatives, p.answerId, p.scale, p.data, size, showAll, fontsReady]);
 
+  // ---- the win sequence's centre and rings ----
+  const winVars = (delay: number, dur: number) => (endMode === "play" ? ({ "--d": ms(delay), "--dur": ms(dur) } as CSSProperties) : undefined);
+  /** A ring brightens as the band of light passes it (the band covers centre to rg 0 ring in WIN_RING_PULSE_MS). */
+  const ringFlash = (r: number) =>
+    endMode === "play"
+      ? { className: "m-win-ring", style: { "--d": ms(tl.ring + (WIN_RING_PULSE_MS * r) / R_ZERO - 300), "--dur": ms(700) } as CSSProperties }
+      : {};
+
   // ---- links and bubbles ----
   const bubbleHandlers = (id: number, focusable: boolean) => ({
     "data-bubble": "",
@@ -447,10 +485,9 @@ export default function Board(p: Props) {
   const linkSpec = (id: number): { stroke: string; opacity: number; width: number } | null => {
     if (p.anchors.some((a) => a.id === id)) return { stroke: rgColour(rgFor(id)), opacity: 0.5, width: 1.1 };
     if (p.hintRelatives.includes(id)) return { stroke: ochre, opacity: 0.7, width: 1.1 };
-    if (shownGuesses.includes(id)) return { stroke: rgColour(rgFor(id)), opacity: 0.85, width: 1.6 };
+    if (shownGuesses.includes(id) || id === uxId) return { stroke: rgColour(rgFor(id)), opacity: 0.85, width: 1.6 };
     const rg = rgFor(id);
-    if (showAll && id !== p.answerId && rg !== null && Math.abs(rg) >= END_LINK_MIN)
-      return { stroke: rgColour(rg), opacity: 0.25, width: 1 };
+    if (showAll && id !== p.answerId && rg !== null) return { stroke: rgColour(rg), opacity: netOpacity(rg), width: 1 };
     return null;
   };
   const link = (key: string, id: number, anim: Anim) => {
@@ -477,7 +514,7 @@ export default function Board(p: Props) {
   /** End of game: the centre disc and the answer's name beneath it, in board units. */
   const answerBox = (): Box => {
     const half = Math.max(px(20), ...centreLines.map((ln) => (measure(ln, centreSize, 0.04) * 1.08) / 2));
-    const lastBase = CY + px(48) + (centreLines.length - 1) * px(26);
+    const lastBase = CY + px(NAME_TOP_PX) + (centreLines.length - 1) * px(NAME_LINE_PX);
     return { x0: CX - half - px(4), x1: CX + half + px(4), y0: CY - px(20), y1: lastBase + centreSize * 0.25 };
   };
 
@@ -510,6 +547,31 @@ export default function Board(p: Props) {
     "--ho": ms(reduced ? REDUCED_FADE_MS : HOVER_OUT_MS),
   } as CSSProperties;
   const [card, setCard] = useState<{ left: number; top: number; w: number; h: number } | null>(null);
+  /** A card's spot beside a point (or a box reaching reachR/reachL either side of it), outward from the centre when
+   * there's room, so it never sits on the bubble's own link. In wrapper px. */
+  const placeBeside = (bx: number, by: number, reachR: number, reachL: number, w: number, h: number, cx: number, gap: number) => {
+    const fitsRight = bx + reachR + gap + w <= size.w - 4;
+    const fitsLeft = bx - reachL - gap - w >= 4;
+    const right = bx >= cx ? fitsRight || !fitsLeft : !fitsLeft && fitsRight;
+    const left = Math.max(4, Math.min(size.w - w - 4, right ? bx + reachR + gap : bx - reachL - gap - w));
+    const top = Math.max(4, Math.min(Math.max(4, size.h - h - 4), by - h / 2));
+    return { left, top, w, h };
+  };
+
+  // ---- step 2: the unexpected connection's label, beside its bubble, laid out like the hover card ----
+  const uxRef = useRef<HTMLDivElement>(null);
+  const [uxCard, setUxCard] = useState<{ left: number; top: number; w: number; h: number } | null>(null);
+  const uxLabelId = endMode === "play" ? p.end.uxId : null;
+  useLayoutEffect(() => {
+    const el = uxRef.current;
+    if (uxLabelId === null || !el) {
+      setUxCard(null);
+      return;
+    }
+    const [bx, by] = toPx(...pos(uxLabelId));
+    setUxCard(placeBeside(bx, by, 0, 0, el.offsetWidth, el.offsetHeight, toPx(CX, CY)[0], CARD_GAP_PX));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [uxLabelId, size, p.scale]);
   useLayoutEffect(() => {
     const el = cardRef.current;
     if (focus === null || !el) {
@@ -531,13 +593,7 @@ export default function Board(p: Props) {
       [bx, by] = toPx(...pos(focus));
       reachR = reachL = 0;
     }
-    const fitsRight = bx + reachR + gap + w <= size.w - 4;
-    const fitsLeft = bx - reachL - gap - w >= 4;
-    // Outward from the centre when there's room, so the card never sits on the bubble's own link.
-    const right = bx >= cx ? fitsRight || !fitsLeft : !fitsLeft && fitsRight;
-    const left = Math.max(4, Math.min(size.w - w - 4, right ? bx + reachR + gap : bx - reachL - gap - w));
-    const top = Math.max(4, Math.min(Math.max(4, size.h - h - 4), by - h / 2));
-    setCard({ left, top, w, h });
+    setCard(placeBeside(bx, by, reachR, reachL, w, h, cx, gap));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [focus, size, p.answerId, p.scale, showAll]);
 
@@ -586,9 +642,10 @@ export default function Board(p: Props) {
           <g fill="none" pointerEvents="none">
             {RING_RGS.map((rg) => (
               <circle key={rg} cx={CX} cy={CY} r={radius(rg, p.scale)} stroke={tk("--ring")} strokeWidth={1}
-                strokeDasharray="1 4" vectorEffect="non-scaling-stroke" />
+                strokeDasharray="1 4" vectorEffect="non-scaling-stroke" {...ringFlash(radius(rg, p.scale))} />
             ))}
-            <circle cx={CX} cy={CY} r={R_ZERO} stroke={tk("--ring-zero")} strokeWidth={1} vectorEffect="non-scaling-stroke" />
+            <circle cx={CX} cy={CY} r={R_ZERO} stroke={tk("--ring-zero")} strokeWidth={1} vectorEffect="non-scaling-stroke"
+              {...ringFlash(R_ZERO)} />
             <circle cx={CX} cy={CY} r={R_NEG_MARK} stroke={tk("--red")} strokeOpacity={0.3} strokeWidth={1}
               strokeDasharray="1 4" vectorEffect="non-scaling-stroke" />
           </g>
@@ -640,7 +697,7 @@ export default function Board(p: Props) {
 
           {/* radial axis along the top spoke, between Cognition and Mood */}
           <g pointerEvents="none" className="b-axis" fontSize={axisSize} fill={tk("--ink-dim")} textAnchor="middle"
-            stroke={tk("--bg")} strokeWidth={px(3)} paintOrder="stroke">
+            stroke={tk("--board-bg")} strokeWidth={px(3)} paintOrder="stroke">
             {AXIS_TICKS.map((v) => (
               <text key={v} x={CX} y={CY - radius(v, p.scale) + axisSize * 0.35}>{v === 0 ? "0" : String(v)}</text>
             ))}
@@ -651,12 +708,8 @@ export default function Board(p: Props) {
 
           {/* links from the centre: solid rough lines */}
           <g fill="none" strokeLinecap="round" strokeLinejoin="round" pointerEvents="none">
-            {showAll &&
-              p.data.traits.map((t) =>
-                p.anchors.some((a) => a.id === t.id) || p.guesses.includes(t.id) || p.hintRelatives.includes(t.id)
-                  ? null
-                  : link(`e${t.id}`, t.id, { kind: "none" }),
-              )}
+            {network.map((id) => link(`e${id}`, id, endAnim(tl.network + netStart.get(id)!, NETWORK_LINE_DRAW_MS)))}
+            {uxId !== null && link(`lu${uxId}`, uxId, endAnim(tl.connection, CONNECTION_DRAW_MS))}
             {p.anchors.map((a) => link(`la${a.id}`, a.id, animOf(`a${a.id}`)))}
             {p.hintRelatives.map((h) => link(`lh${h}`, h, animOf(`h${h}`)))}
             {shownGuesses.map((g) => link(`lg${g}`, g, animOf(`g${g}`)))}
@@ -673,16 +726,15 @@ export default function Board(p: Props) {
             );
           })()}
           {/* end of game: every other concept as a small dot */}
-          {showAll &&
-            p.data.traits.map((t) => {
-              if (t.id === p.answerId) return null;
-              if (p.anchors.some((a) => a.id === t.id) || p.guesses.includes(t.id) || p.hintRelatives.includes(t.id)) return null;
-              const [x, y] = pos(t.id);
+          {/* while the network draws, its dots don't take the pointer; once it's done they work like any bubble */}
+          {network.map((id) => {
+              const [x, y] = pos(id);
               return (
-                <g key={`all${t.id}`} {...bubbleHandlers(t.id, false)}>
+                <g key={`all${id}`} {...bubbleHandlers(id, false)} pointerEvents={endMode === "play" ? "none" : undefined}>
                   <circle cx={x} cy={y} r={px(END_HIT_PX)} fill="transparent" />
-                  <circle cx={x} cy={y} r={px(END_DOT_PX)} fill={rgColour(rgFor(t.id))} stroke={tk("--bg")}
-                    strokeWidth={1.2} vectorEffect="non-scaling-stroke" visibility={t.id === focus ? "hidden" : undefined} />
+                  <circle cx={x} cy={y} r={px(END_DOT_PX)} fill={rgColour(rgFor(id))} stroke={tk("--board-bg")}
+                    strokeWidth={1.2} vectorEffect="non-scaling-stroke" visibility={id === focus ? "hidden" : undefined}
+                    {...bubbleAnim(endAnim(tl.network + netStart.get(id)!, NETWORK_LINE_DRAW_MS))} />
                 </g>
               );
             })}
@@ -691,20 +743,71 @@ export default function Board(p: Props) {
           {p.anchors.map((a) => bubble(`b-a${a.id}`, a.id, animOf(`a${a.id}`)))}
           {p.hintRelatives.map((h) => bubble(`b-h${h}`, h, animOf(`h${h}`)))}
           {shownGuesses.map((g) => bubble(`b-g${g}`, g, animOf(`g${g}`)))}
+          {uxId !== null && bubble(`b-u${uxId}`, uxId, endAnim(tl.connection, CONNECTION_DRAW_MS))}
 
           {/* centre: the soma, an ink disc with a soft halo; the answer appears beneath it at the end */}
+          {/* step 1 of the win sequence: the disc swells and brightens, the "?" fades, and a band of light runs out
+              to the rg 0 ring, brightening each ring as it passes */}
           <g pointerEvents="none">
-            <circle cx={CX} cy={CY} r={px(26)} fill={ink} fillOpacity={0.16} filter="url(#halo)" />
-            <circle cx={CX} cy={CY} r={px(15)} fill={ink} />
-            {!showAll && (
-              <text x={CX} y={CY + px(8)} textAnchor="middle" fontSize={centreSize} className="b-display" fill={tk("--bg")}>?</text>
+            <circle cx={CX} cy={CY} r={px(26)} fill={ink} fillOpacity={0.16} filter="url(#halo)"
+              className={endMode === "play" ? "m-win-halo" : undefined} style={winVars(tl.ring - WIN_CENTRE_MS, WIN_CENTRE_MS)} />
+            <circle cx={CX} cy={CY} r={px(15)} fill={ink}
+              className={endMode === "play" ? "m-win-swell" : undefined} style={winVars(tl.ring - WIN_CENTRE_MS, WIN_CENTRE_MS)} />
+            {(!showAll || endMode === "play") && (
+              <text x={CX} y={CY + px(8)} textAnchor="middle" fontSize={centreSize} className={endMode === "play" ? "b-display m-win-q" : "b-display"}
+                fill={tk("--board-bg")} style={winVars(tl.ring - WIN_CENTRE_MS * 0.6, WIN_CENTRE_MS * 0.6)}>?</text>
             )}
-            {centreLines.map((ln, i) => (
-              <text key={i} x={CX} y={CY + px(48) + i * px(26)} textAnchor="middle" fontSize={centreSize} className="b-display"
-                fill={ink} stroke={tk("--bg")} strokeWidth={px(4)} paintOrder="stroke">{ln}</text>
-            ))}
+            {endMode === "play" && (
+              <g className="m-win-band" style={{ ...winVars(tl.ring, WIN_RING_PULSE_MS), transformOrigin: `${CX}px ${CY}px` }}>
+                <circle cx={CX} cy={CY} r={R_ZERO} fill="none" stroke={ink} strokeOpacity={0.07} strokeWidth={18}
+                  vectorEffect="non-scaling-stroke" />
+                <circle cx={CX} cy={CY} r={R_ZERO} fill="none" stroke={ink} strokeOpacity={0.3} strokeWidth={3}
+                  vectorEffect="non-scaling-stroke" />
+              </g>
+            )}
           </g>
         </svg>
+
+        {/* end of game: the answer's name under the centre, revealed left to right in step 1, then kept */}
+        {showAll && centreLines.length > 0 && (() => {
+          const [nx, ny] = toPx(CX, CY + px(NAME_TOP_PX));
+          const cls = endMode === "play" ? " reveal-in" : endMode === "fade" ? " reveal-in reduced" : "";
+          const style = {
+            left: nx, top: ny, fontSize: 24,
+            ...(endMode === "play" ? { "--rv": ms(WIN_NAME_REVEAL_MS), animationDelay: ms(tl.name) } : {}),
+            ...(endMode === "fade" ? { "--rv": ms(REDUCED_FADE_MS) } : {}),
+          } as CSSProperties;
+          return (
+            <div className={`b-caption b-answer${cls}`} style={style} aria-hidden="true">
+              {centreLines.map((ln) => <div key={ln}>{ln}</div>)}
+            </div>
+          );
+        })()}
+
+        {/* step 2: the unexpected connection's label, over the same --bg fade as the hover card */}
+        {uxLabelId !== null && uxCard && (() => {
+          const f = fadeLayer(uxCard.w, uxCard.h);
+          return <div className="card-fade" style={{ ...f, left: uxCard.left + (f.left as number), top: uxCard.top + (f.top as number),
+            animation: `m-in ${ms(CONNECTION_LABEL_REVEAL_MS / 2)} ease-out ${ms(tl.label)} both, m-out ${ms(CONNECTION_LABEL_FADE_MS)} ease-in ${ms(tl.labelOut)} forwards` }} />;
+        })()}
+        {uxLabelId !== null && (() => {
+          const t = p.data.byId.get(uxLabelId)!;
+          const rg = rgFor(uxLabelId);
+          const sentence = (t.description.match(/^.*?[.!?](?=\s|$)/)?.[0] ?? t.description).trim();
+          const style = {
+            "--d": ms(tl.label), "--rv": ms(CONNECTION_LABEL_REVEAL_MS),
+            "--fo": ms(tl.labelOut), "--fd": ms(CONNECTION_LABEL_FADE_MS),
+            ...(uxCard ? { left: uxCard.left, top: uxCard.top } : { left: 0, top: 0, visibility: "hidden" }),
+          } as unknown as CSSProperties;
+          return (
+            <div ref={uxRef} className="card ux-card reveal" style={style} aria-hidden="true">
+              <div className="card-meta">Unexpected connection</div>
+              <div className="card-name">{t.name}</div>
+              <div className="card-rg" style={{ color: rgTextColour(rg) }}><Rg /> {fmtRg(rg)}</div>
+              {sentence && <div className="card-desc">{sentence}</div>}
+            </div>
+          );
+        })()}
 
         {/* revealed labels: name and rg beside a bubble that just landed */}
         {labels.map((l) => {
@@ -748,10 +851,9 @@ export default function Board(p: Props) {
             <g fill="none" strokeLinecap="round" strokeLinejoin="round">{link("lift", focus, { kind: "none" })}</g>
             {(() => {
               const [x, y] = pos(focus);
-              const onBoard = p.anchors.some((a) => a.id === focus) || shownGuesses.includes(focus) || p.hintRelatives.includes(focus);
-              return onBoard
+              return onBoard(focus) || focus === uxId
                 ? <circle cx={x} cy={y} r={px(BUBBLE_PX)} fill={fillOf(focus)} />
-                : <circle cx={x} cy={y} r={px(END_DOT_PX)} fill={rgColour(rgFor(focus))} stroke={tk("--bg")} strokeWidth={1.2}
+                : <circle cx={x} cy={y} r={px(END_DOT_PX)} fill={rgColour(rgFor(focus))} stroke={tk("--board-bg")} strokeWidth={1.2}
                     vectorEffect="non-scaling-stroke" />;
             })()}
           </svg>

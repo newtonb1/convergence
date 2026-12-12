@@ -12,6 +12,7 @@ import {
   type RadiusScale,
 } from "./config";
 import { computeAngles } from "./geometry";
+import { GUESS_DRAW_MS, POP_MS, prefersReducedMotion, winTimeline } from "./motion";
 import { two } from "./theme";
 import {
   computeStats, emptyRound, loadDaily, loadPractice, loadResults, newSeed, recordResult, saveDaily, savePractice, type Round,
@@ -133,11 +134,15 @@ export function Game({ data }: { data: Data }) {
   };
   const [round, setRound] = useState<Round>(() => (startDebug ? emptyRound() : loadDaily(date, known)));
   const [loadedFor, setLoadedFor] = useState(puzzleId);
+  // How the end of this game shows: "play" runs the win sequence, "fade" is its reduced-motion form, "done" is
+  // the finished state. null means the game was already over when it loaded, which shows the finished state.
+  const [endPlay, setEndPlay] = useState<"play" | "fade" | "done" | null>(null);
   if (loadedFor !== puzzleId) {
     setLoadedFor(puzzleId);
     setRound(loadRound());
     setReroll(0);
     setRevealAll(false);
+    setEndPlay(null);
   }
   useEffect(() => {
     if (loadedFor !== puzzleId) return;
@@ -196,6 +201,7 @@ export function Game({ data }: { data: Data }) {
   const guess = (id: number) => {
     if (gameOver || usedLabel(id)) return;
     setRound((r) => ({ ...r, guesses: [...r.guesses, id] }));
+    if (id === answerId || guesses.length + 1 >= MAX_GUESSES) setEndPlay(prefersReducedMotion() ? "fade" : "play");
   };
 
   // ---- modes ----
@@ -203,9 +209,12 @@ export function Game({ data }: { data: Data }) {
     setMode("daily");
     setUrl({ answer: null });
   };
-  /** Back to the practice round in progress, or a fresh one if the last one finished. */
+  /** Back to the practice round in progress, or a fresh one if the last one finished (also from Practice itself). */
   const goPractice = () => {
-    if (mode === "practice") return;
+    if (mode === "practice") {
+      if (gameOver) newPractice();
+      return;
+    }
     const saved = loadPractice(known);
     const inProgress =
       saved !== null && !saved.guesses.includes(randomAnswer(pool, saved.seed)) && saved.guesses.length < MAX_GUESSES;
@@ -232,6 +241,39 @@ export function Game({ data }: { data: Data }) {
   const stats = useMemo(() => computeStats(results, date), [results, date]);
 
   const unexpectedId = useMemo(() => (gameOver ? unexpectedConnection(data, answerId) : null), [gameOver, data, answerId]);
+
+  // ---- the win sequence (a loss plays it too) ----
+  const endMode = gameOver ? (endPlay ?? "done") : "none";
+  const uxOnBoard =
+    unexpectedId !== null && (anchorIds.has(unexpectedId) || guesses.includes(unexpectedId) || hintRelatives.includes(unexpectedId));
+  // A loss waits for the 15th guess's own line and bubble before step 1.
+  const timeline = useMemo(() => winTimeline(won ? 0 : GUESS_DRAW_MS + POP_MS, !uxOnBoard), [won, uxOnBoard]);
+  // The side panel fills in step with the board: 0 nothing, 1 result, 2 + unexpected connection, 3 + accordion.
+  const [panelStage, setPanelStage] = useState(3);
+  useEffect(() => {
+    if (endMode !== "play") {
+      setPanelStage(3);
+      return;
+    }
+    setPanelStage(0);
+    const timers = [
+      window.setTimeout(() => setPanelStage(1), timeline.result),
+      window.setTimeout(() => setPanelStage(2), timeline.label),
+      window.setTimeout(() => setPanelStage(3), timeline.network),
+      window.setTimeout(() => setEndPlay("done"), timeline.done + 100),
+    ];
+    // A click or any key skips to the finished state. Events from before the sequence began (the keypress or
+    // click that made the final guess) are ignored.
+    const began = performance.now();
+    const skip = (e: Event) => e.timeStamp > began && setEndPlay("done");
+    document.addEventListener("pointerdown", skip);
+    document.addEventListener("keydown", skip);
+    return () => {
+      timers.forEach((t) => window.clearTimeout(t));
+      document.removeEventListener("pointerdown", skip);
+      document.removeEventListener("keydown", skip);
+    };
+  }, [endMode, timeline]);
 
   // The hover card: one trait at a time, opened from its bubble on the board.
   const [focusId, setFocusId] = useState<number | null>(null);
@@ -296,14 +338,14 @@ export function Game({ data }: { data: Data }) {
             scale={scale}
             focusId={focusId}
             onFocusId={setFocusId}
-            endLabelId={unexpectedId}
+            end={{ mode: endMode, uxId: unexpectedId, timeline }}
           />
         </section>
         <aside>
           {gameOver ? (
             <EndState key={puzzleId} data={data} answerId={answerId} guesses={guesses} won={won} ranking={ranking}
               daily={mode === "daily" ? date : null} stats={mode === "daily" ? stats : null}
-              unexpectedId={unexpectedId} onAgain={mode === "daily" ? null : newPractice} guessList={guessList} />
+              unexpectedId={unexpectedId} guessList={guessList} stage={panelStage} animate={endMode === "play" || endMode === "fade"} />
           ) : (
             <>
               <SearchBox traits={data.traits} usedLabel={usedLabel} disabled={gameOver} onGuess={guess}

@@ -30,6 +30,79 @@ export const RESTORE_FADE_MS = 400;
 /** Under prefers-reduced-motion: no drawing, pop or sweep; labels just fade in and out this fast. */
 export const REDUCED_FADE_MS = 150;
 
+// ---- end of game: the win sequence (a loss plays it too). Generous on purpose; tune after play-testing. ----
+/** Step 1: the "?" disc swells and brightens, and the "?" fades. */
+export const WIN_CENTRE_MS = 900;
+/** Step 1: a band of light travels from the centre out to the rg 0 ring, brightening each ring as it passes. */
+export const WIN_RING_PULSE_MS = 1800;
+/** Step 1: the answer's name revealed left to right under the centre. */
+export const WIN_NAME_REVEAL_MS = 1400;
+/** Pause after the name, before step 2. */
+export const WIN_NAME_HOLD_MS = 2500;
+/** Step 2: the link out to the unexpected connection (the opening's slow speed). */
+export const CONNECTION_DRAW_MS = 2200;
+/** Step 2: its label: reveal, hold long enough to read the name, rg and one sentence, then fade. */
+export const CONNECTION_LABEL_REVEAL_MS = 1400;
+export const CONNECTION_LABEL_HOLD_MS = 7000;
+export const CONNECTION_LABEL_FADE_MS = 800;
+/** Pause between step 2 and step 3. */
+export const STEP_PAUSE_MS = 1500;
+/** Step 3: each network link's own draw time. */
+export const NETWORK_LINE_DRAW_MS = 1600;
+/** Step 3: from the first network link starting to the last bubble landing. */
+export const NETWORK_TOTAL_MS = 10000;
+/** Step 3: the first links start this far apart; the gaps then shrink so the rest finish near NETWORK_TOTAL_MS. */
+export const NETWORK_FIRST_GAP_MS = 300;
+
+/** When each part of the win sequence starts, in ms from the end of the final guess's own animation. */
+export interface WinTimeline {
+  ring: number; // band of light leaves the centre
+  name: number; // answer's name starts revealing
+  result: number; // name fully revealed: the panel's result appears
+  connection: number; // step 2: link to the unexpected connection starts
+  label: number; // its label starts revealing; the panel's unexpected connection appears
+  labelOut: number; // its label starts fading
+  network: number; // step 3 and the panel's accordion
+  done: number; // last network bubble has landed
+}
+/** `lead`: time before step 1, e.g. the losing guess's own line and bubble. `drawConnection`: false if the
+ * unexpected connection was already on the board, so there is no link to draw. */
+export function winTimeline(lead: number, drawConnection: boolean): WinTimeline {
+  const ring = lead + WIN_CENTRE_MS;
+  const name = ring + WIN_RING_PULSE_MS;
+  const result = name + WIN_NAME_REVEAL_MS;
+  const connection = result + WIN_NAME_HOLD_MS;
+  const label = connection + (drawConnection ? CONNECTION_DRAW_MS + POP_MS : 0);
+  const labelOut = label + CONNECTION_LABEL_REVEAL_MS + CONNECTION_LABEL_HOLD_MS;
+  const network = labelOut + CONNECTION_LABEL_FADE_MS + STEP_PAUSE_MS;
+  return { ring, name, result, connection, label, labelOut, network, done: network + NETWORK_TOTAL_MS };
+}
+
+/**
+ * Step 3's start times for n links: the first gap is NETWORK_FIRST_GAP_MS and each later gap shrinks by a fixed
+ * ratio, chosen so the last link's bubble lands at NETWORK_TOTAL_MS. Few links just keep the first gap.
+ */
+export function networkStarts(n: number): number[] {
+  if (n <= 0) return [];
+  const span = NETWORK_TOTAL_MS - NETWORK_LINE_DRAW_MS - POP_MS; // first start to last start
+  const g = NETWORK_FIRST_GAP_MS;
+  const sum = (r: number) => (Math.abs(1 - r) < 1e-9 ? g * (n - 1) : (g * (1 - Math.pow(r, n - 1))) / (1 - r));
+  let r = 1;
+  if (sum(1) > span) {
+    let lo = 0;
+    let hi = 1;
+    for (let i = 0; i < 60; i++) {
+      const mid = (lo + hi) / 2;
+      if (sum(mid) > span) hi = mid;
+      else lo = mid;
+    }
+    r = lo;
+  }
+  const out = [0];
+  for (let i = 1, gap = g; i < n; i++, gap *= r) out.push(out[i - 1] + gap);
+  return out;
+}
+
 /** Lines slow as they arrive. */
 export const DRAW_EASE = "cubic-bezier(0.22, 0.61, 0.36, 1)";
 /** Scales 0 -> slightly over 1 -> 1 (the overshoot lives in the keyframes). */
