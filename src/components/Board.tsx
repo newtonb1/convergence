@@ -16,6 +16,7 @@ import { rgOf, rngFrom, type Ranking } from "../puzzle";
 import { BAND_TOKENS, fmtRg, rgColour, rgTextColour, tk } from "../theme";
 import type { Anchor, Data } from "../types";
 import Rg from "./Rg";
+import * as sound from "../sound";
 
 interface Props {
   data: Data;
@@ -67,6 +68,7 @@ const BOIL_MS = 120; // ...one every this many ms, the way hand-drawn animation 
 const BOIL_JITTER_PX = 0.6; // and its bubble shifts by up to this much each frame
 /** The win pulse's three layers, outermost first: dash length (fraction of the link), width px, opacity, and
  * whether it is the link's own colour (else ink). They share a leading edge, so together they taper. */
+const SOUND_RIPPLE = sound.SOUND.RIPPLE_GLINTS;
 const PULSE_LAYERS: [number, number, number, boolean][] = [[0.3, 6, 0.16, true], [0.16, 3, 0.32, true], [0.06, 1.4, 0.6, false]];
 
 function wrap(text: string, width: number, maxLines: number): string[] {
@@ -421,6 +423,13 @@ export default function Board(p: Props) {
   const [caption, setCaption] = useState<Reveal | null>(null);
   const captionPx = Math.max(16, Math.min(24, boardPx * 0.028));
 
+  // ---- sound: follows the animations, timed from the same constants ----
+  /** Stereo position of a trait: the board's left edge -1, right edge +1. */
+  const panOf = (id: number) => Math.max(-1, Math.min(1, (pos(id)[0] - CX) / BOARD_R));
+  const linkAndPop = (g: sound.Group | null, startMs: number, drawMs: number, id: number) =>
+    sound.linkAndPop(g, startMs, drawMs, rgFor(id), panOf(id));
+  const openingSound = useRef<sound.Group | null>(null);
+
   // Opening: the caption reveals under the centre first, holds and unwrites; then the starting traits grow out,
   // and each one's label reveals once its bubble lands.
   useEffect(() => {
@@ -437,6 +446,21 @@ export default function Board(p: Props) {
       hold: LABEL_HOLD_MS,
     }));
     setLabels(ls);
+    // Sound: each starting trait's crackle and pop, staggered exactly as its line, over a quiet low swell.
+    openingSound.current?.fadeOut();
+    const starts = p.anchors.map((a) => op.anim.get(`a${a.id}`)).filter((a): a is Exclude<Anim, { kind: "none" }> => !!a && a.kind !== "none");
+    if (starts.length) {
+      const from = Math.min(...starts.map((a) => a.delay)) - now;
+      const to = Math.max(...p.anchors.map((a) => op.land.get(a.id) ?? 0)) - now;
+      const g = from >= 0 ? sound.opening(from, Math.max(500, to - from)) : null;
+      openingSound.current = g;
+      if (g)
+        p.anchors.forEach((a) => {
+          const an = op.anim.get(`a${a.id}`);
+          if (!an || an.kind === "none") return;
+          linkAndPop(g, an.delay - now, an.kind === "draw" ? an.dur : 0, a.id);
+        });
+    }
     if (op.caption)
       setCaption({ key: `cap${openingKey}`, id: null, delay: Math.max(0, CAPTION_DELAY_MS - now), hold: CAPTION_HOLD_MS });
     else setCaption(null);
@@ -451,6 +475,8 @@ export default function Board(p: Props) {
     op.labelled.add(lastGuess);
     const l: Reveal = { key: `g${lastGuess}`, id: lastGuess, delay: reduced ? 0 : GUESS_DRAW_MS + POP_MS, hold: LABEL_HOLD_MS };
     setLabels((prev) => [...prev.filter((x) => !x.key.startsWith("g")), l]);
+    // Sound: the link's crackle for exactly its draw, then the pop as the bubble lands.
+    linkAndPop(null, 0, reduced ? 0 : GUESS_DRAW_MS, lastGuess);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [lastGuess, openingKey]);
 
@@ -578,6 +604,31 @@ export default function Board(p: Props) {
       body.classList.remove("grain-surge");
     };
   }, [endMode, surgeAt]);
+
+  // Sound for the win (or loss) sequence, from the same timeline. Skipping fades it out; finishing lets it ring.
+  useEffect(() => {
+    if (endMode !== "play") return;
+    const began = performance.now();
+    const won = p.guesses.includes(p.answerId);
+    const step = Math.max(1, Math.floor(stains.length / SOUND_RIPPLE));
+    const ripple = [...stains].sort((a, b) => a.delay - b.delay).filter((_, i) => i % step === 0)
+      .map((b) => ({ at: b.delay, pan: Math.sin((((b.from + b.to) / 2) * Math.PI) / 180) }));
+    const g = sound.winSequence({
+      won,
+      pulses: pulses.map((u) => ({ start: u.start, dur: u.dur, rg: rgFor(u.id), pan: panOf(u.id) })),
+      ripple,
+      connection: uxId !== null
+        ? { draw: { start: tl.connection, dur: CONNECTION_DRAW_MS, rg: rgFor(uxId), pan: panOf(uxId) }, land: tl.connection + CONNECTION_DRAW_MS }
+        : { draw: null, land: tl.label },
+      stars: network.map((id) => ({ at: tl.network + netStart.get(id)! + NETWORK_LINE_DRAW_MS, deg: p.angles.get(id) ?? 0 })),
+      network: tl.network,
+      done: tl.done,
+    });
+    return () => {
+      if (performance.now() - began < tl.done) g?.fadeOut();
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [endMode]);
 
   // ---- links and bubbles ----
   const bubbleHandlers = (id: number, focusable: boolean) => ({

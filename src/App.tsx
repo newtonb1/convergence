@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import Board from "./components/Board";
 import Backdrop from "./components/Backdrop";
 import DebugPanel from "./components/DebugPanel";
+import { installAudioUnlock, setSoundEnabled, soundEnabled } from "./sound";
 import EndState from "./components/EndState";
 import GuessList from "./components/GuessList";
 import HintCard from "./components/HintCard";
@@ -277,6 +278,9 @@ export function Game({ data }: { data: Data }) {
 
   // The hover card: one trait at a time, opened from its bubble on the board.
   const [focusId, setFocusId] = useState<number | null>(null);
+  // Sound: on by default, remembered in the browser; audio itself starts on the first click, tap or key.
+  const [soundOn, setSoundOn] = useState(soundEnabled);
+  useEffect(() => installAudioUnlock(), []);
   useEffect(() => {
     // A tap anywhere but a bubble closes it.
     const onDown = (e: PointerEvent) => {
@@ -319,6 +323,10 @@ export function Game({ data }: { data: Data }) {
             {two(guesses.length)} / {MAX_GUESSES} guesses
           </div>
           <button className="link help" aria-label="How to play" onClick={() => setShowIntro(true)}>?</button>
+          <button className={soundOn ? "quiet on" : "quiet"} aria-pressed={soundOn}
+            onClick={() => { setSoundEnabled(!soundOn); setSoundOn(!soundOn); }}>
+            {soundOn ? "Sound on" : "Sound off"}
+          </button>
         </div>
       </header>
 

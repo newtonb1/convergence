@@ -1,4 +1,5 @@
 import { useMemo, useRef, useState } from "react";
+import { missScratch } from "../sound";
 import { fadeLayer, useSize } from "../fade";
 import { logMiss, norm, search } from "../search";
 import { fmtRg, rgTextColour } from "../theme";
@@ -87,10 +88,14 @@ export default function SearchBox({ traits, usedLabel, disabled, onGuess, lastGu
         setMiss(query.trim());
         setDidYouMean(norm(query).length >= 5 ? search(traits, query, 3, true).map((m) => m.t) : []);
         logMiss(query.trim(), answerName);
+        missScratch();
         return;
       }
       const pick = usedLabel(matches[active]?.t.id) ? matches.find((m) => !usedLabel(m.t.id))?.t : matches[active]?.t;
-      if (!pick) setMiss("on the board");
+      if (!pick) {
+        setMiss("on the board");
+        missScratch();
+      }
       submit(pick);
     } else if (e.key === "Escape") setOpen(false);
   };
