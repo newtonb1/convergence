@@ -217,6 +217,7 @@ const UX_GENERIC = new Set([
   190, // Council housing
   193, // Manual job
   194, // Unable to work through illness
+  66, // Shortness of breath
 ]);
 
 /** Pairs a player would see coming even though the numbers call them surprising; either way round. */
@@ -227,6 +228,58 @@ const UX_OBVIOUS: [number, number][] = [
   [76, 118], // Systolic blood pressure, Fitness
   [76, 57], // Systolic blood pressure, Parents' lifespan
   [76, 90], // Systolic blood pressure, Type 2 diabetes
+  [197, 201], // Teacher, Nursing or teaching qualification
+  [168, 183], // Computer use, Intelligence
+  // after the wedges were rebalanced (Dec 2026)
+  [181, 183], // A levels, Intelligence
+  [180, 183], // Years of education, Intelligence
+  [197, 183], // Teacher, Intelligence
+  [193, 183], // Manual job, Intelligence
+  [8, 210], // Happiness, Family satisfaction
+  [208, 231], // Life feels meaningful, Job satisfaction
+  [209, 208], // Friendship satisfaction, Life feels meaningful
+  [13, 208], // Someone to confide in, Life feels meaningful
+  [126, 125], // Mother smoked during pregnancy, Current smoker
+  [171, 132], // Going to the pub, Beer & cider
+  [171, 129], // Going to the pub, Binge drinking
+  [171, 128], // Going to the pub, Drinking frequency
+  [20, 2], // Tiredness, Depression
+  [61, 105], // Lung capacity, Height
+  [90, 109], // Type 2 diabetes, Waist size
+  [107, 90], // Weight, Type 2 diabetes
+  [91, 86], // High cholesterol, Aspirin use
+  [80, 91], // Coronary heart disease, High cholesterol
+  [88, 91], // Family history of heart disease, High cholesterol
+  [89, 91], // Family history of high blood pressure, High cholesterol
+  [78, 91], // High blood pressure, High cholesterol
+  [77, 91], // Diastolic blood pressure, High cholesterol
+  [25, 86], // Number of medications, Aspirin use
+  [26, 86], // Number of illnesses, Aspirin use
+  [117, 45], // Osteoporosis, Broken bones
+  [116, 45], // Bone density, Broken bones
+  [156, 35], // Glucosamine, Osteoarthritis
+  [138, 94], // Adds salt to food, Salt in urine
+  [68, 69], // Asthma, Hay fever & eczema
+  [166, 192], // Driving, Cars in household
+  [188, 125], // Neighbourhood deprivation, Current smoker
+  [7, 175], // Risk taking, Number of sexual partners
+  [223, 7], // Speeding on motorways, Risk taking
+  [120, 221], // Skin cancer, Uses sun protection
+  [39, 55], // Hernia, Number of operations
+  [40, 55], // Diverticular disease, Number of operations
+  [215, 192], // People in household, Cars in household
+  [79, 118], // Heart rate, Fitness
+  [91, 81], // High cholesterol, Angina
+  [126, 124], // Mother smoked during pregnancy, Smoking
+  [61, 115], // Lung capacity, Tall as a child
+  [90, 86], // Type 2 diabetes, Aspirin use
+  [210, 208], // Family satisfaction, Life feels meaningful
+  [231, 209], // Job satisfaction, Friendship satisfaction
+  [13, 8], // Someone to confide in, Happiness
+  [90, 106], // Type 2 diabetes, Body mass index
+  [13, 6], // Someone to confide in, Loneliness
+  [90, 108], // Type 2 diabetes, Body fat percentage
+  [231, 210], // Job satisfaction, Family satisfaction
 ];
 const obvious = (a: number, b: number) => UX_OBVIOUS.some(([x, y]) => (x === a && y === b) || (x === b && y === a));
 

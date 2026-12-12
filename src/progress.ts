@@ -37,14 +37,16 @@ function parseRound(v: unknown, known: (id: number) => boolean): Round {
 
 // ---- daily ---------------------------------------------------------------------
 
-// Bump the version whenever trait ids change meaning (v2: concepts replaced families), so old saves are ignored.
-const dailyKey = (date: string) => `rgdle:v2:daily:${date}`;
+// Bump the version whenever trait ids change meaning or the answer pool changes (v2: concepts replaced families;
+// v3: the wedges were rebalanced and traits added, which moves the daily answers), so old saves are ignored.
+// Stats keep their own key: a finished day stays counted.
+const dailyKey = (date: string) => `rgdle:v3:daily:${date}`;
 export const loadDaily = (date: string, known: (id: number) => boolean) => parseRound(read(dailyKey(date)), known);
 export const saveDaily = (date: string, r: Round) => write(dailyKey(date), r);
 
 // ---- practice ------------------------------------------------------------------
 
-const PRACTICE_KEY = "rgdle:v2:practice";
+const PRACTICE_KEY = "rgdle:v3:practice"; // v3: the answer pool changed, so a round in progress may not match
 export interface PracticeRound extends Round {
   seed: string;
 }

@@ -13,50 +13,51 @@ export const FAMILY_RG = 0.95; // used by prep/build_data.R; listed here for ref
 export type RadiusScale = "linear" | "sqrt";
 export const RADIUS_SCALE: RadiusScale = "linear";
 
+/** The board's wedges, clockwise from the top. The biggest (Food & drink, Activity & lifestyle) sit at the bottom. */
 export const DOMAINS = [
-  "Mood & personality",
+  "Mood & cognition",
   "Sleep & energy",
   "Pain & general health",
-  "Lung function",
-  "Immune & allergy",
-  "Heart & blood pressure",
-  "Lipids & metabolism",
-  "Blood cells",
+  "Eyes, ears & teeth",
+  "Heart & lungs",
+  "Food & drink",
+  "Activity & lifestyle",
+  "Gut & metabolism",
+  "Blood & immune",
   "Body size",
-  "Pigmentation & hair",
-  "Diet & lifestyle",
-  "Cognition & education",
+  "Family & social life",
+  "Education & work",
 ] as const;
 export type Domain = (typeof DOMAINS)[number];
 
 /** Short names shown on the board and in the hint card. */
 export const DOMAIN_LABELS: Record<Domain, string> = {
-  "Mood & personality": "Mood",
+  "Mood & cognition": "Mood & cognition",
   "Sleep & energy": "Sleep",
   "Pain & general health": "Pain & health",
-  "Lung function": "Lung",
-  "Immune & allergy": "Immune",
-  "Heart & blood pressure": "Cardiovascular",
-  "Lipids & metabolism": "Metabolism",
-  "Blood cells": "Blood cells",
+  "Eyes, ears & teeth": "Senses & teeth",
+  "Heart & lungs": "Heart & lungs",
+  "Food & drink": "Food & drink",
+  "Activity & lifestyle": "Lifestyle",
+  "Gut & metabolism": "Gut & metabolism",
+  "Blood & immune": "Blood & immune",
   "Body size": "Body size",
-  "Pigmentation & hair": "Pigmentation",
-  "Diet & lifestyle": "Lifestyle",
-  "Cognition & education": "Cognition",
+  "Family & social life": "Family & social",
+  "Education & work": "School & work",
 };
 
 /** Shorter names for small boards (under 500 px wide), where the full names would collide. */
 export const DOMAIN_SHORT: Record<Domain, string> = {
-  "Mood & personality": "Mood",
+  "Mood & cognition": "Mood",
   "Sleep & energy": "Sleep",
   "Pain & general health": "Pain",
-  "Lung function": "Lung",
-  "Immune & allergy": "Immune",
-  "Heart & blood pressure": "Heart",
-  "Lipids & metabolism": "Metab",
-  "Blood cells": "Blood",
+  "Eyes, ears & teeth": "Senses",
+  "Heart & lungs": "Heart",
+  "Food & drink": "Food",
+  "Activity & lifestyle": "Lifestyle",
+  "Gut & metabolism": "Gut",
+  "Blood & immune": "Blood",
   "Body size": "Body",
-  "Pigmentation & hair": "Pigment",
-  "Diet & lifestyle": "Lifestyle",
-  "Cognition & education": "Cognition",
+  "Family & social life": "Family",
+  "Education & work": "Work",
 };

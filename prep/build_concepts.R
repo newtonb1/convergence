@@ -25,9 +25,9 @@ MEMBER_WARN_RG <- 0.8  # flag members whose rg with the representative is below 
 H2_Z_ANSWER <- 7
 
 DOMAINS <- c(
-  "Mood & personality", "Sleep & energy", "Pain & general health", "Lung function",
-  "Immune & allergy", "Heart & blood pressure", "Lipids & metabolism", "Blood cells",
-  "Body size", "Pigmentation & hair", "Diet & lifestyle", "Cognition & education"
+  "Mood & cognition", "Sleep & energy", "Pain & general health", "Eyes, ears & teeth",
+  "Heart & lungs", "Food & drink", "Activity & lifestyle", "Gut & metabolism",
+  "Blood & immune", "Body size", "Family & social life", "Education & work"
 )
 
 root <- getwd()
