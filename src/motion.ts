@@ -16,8 +16,10 @@ export const LABEL_REVEAL_MS = 700;
 export const LABEL_HOLD_MS = 2500;
 /** Label exit: the reveal run backwards, so the text unwrites from its end to its start. */
 export const LABEL_FADE_MS = 600;
-/** The opening line "The closer to the centre…": reveals once the last starting trait has landed, then holds. */
-export const CAPTION_HOLD_MS = 3800;
+/** The opening line "The closer to the centre…" comes first: it reveals, holds, unwrites, then the branches grow. */
+export const CAPTION_DELAY_MS = 250; // from page load (or a new game) to the caption starting to reveal
+export const CAPTION_HOLD_MS = 2800;
+export const CAPTION_AFTER_MS = 250; // pause between the caption leaving and the first branch starting
 /** Hover card: the background fade comes up, then the text reveals left to right like a label. */
 export const HOVER_FADE_MS = 200;
 export const HOVER_REVEAL_MS = 320;
