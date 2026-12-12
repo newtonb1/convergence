@@ -195,41 +195,84 @@ export function closestRelatives(ranking: Ranking, onBoard: Set<number>, n: numb
 const UX_MIN_RG = 0.2; // smallest |rg| worth calling a connection
 const UX_MAX_RG = 0.85; // above this, two traits are near enough the same measure to be no surprise
 const UX_MAX_SE = 0.1; // and only well-measured ones
+/**
+ * Never picked as an unexpected connection: broad markers of health, illness, schooling and money that share genes
+ * with almost everything, so a link to them says little about the answer. They can still be answers themselves.
+ */
+const UX_GENERIC = new Set([
+  20, // Tiredness
+  22, // Shift work
+  23, // Poor self-rated health
+  24, // Long-standing illness
+  25, // Number of medications
+  26, // Number of illnesses
+  56, // Hospital stays
+  178, // University degree
+  179, // No qualifications
+  180, // Years of education
+  181, // A levels
+  187, // Household income
+  188, // Neighbourhood deprivation
+  189, // Financial difficulties
+  190, // Council housing
+  193, // Manual job
+  194, // Unable to work through illness
+]);
 
-/** For each pair of domains, the mean and spread of |rg| across all their trait pairs. */
-const baselines = new WeakMap<Data, Map<string, { mean: number; sd: number }>>();
-function domainBaselines(data: Data) {
+/** Pairs a player would see coming even though the numbers call them surprising; either way round. */
+const UX_OBVIOUS: [number, number][] = [
+  [76, 91], // Systolic blood pressure, High cholesterol
+  [161, 123], // Walking, Time outdoors in winter
+  [161, 122], // Walking, Time outdoors in summer
+  [76, 118], // Systolic blood pressure, Fitness
+  [76, 57], // Systolic blood pressure, Parents' lifespan
+  [76, 90], // Systolic blood pressure, Type 2 diabetes
+];
+const obvious = (a: number, b: number) => UX_OBVIOUS.some(([x, y]) => (x === a && y === b) || (x === b && y === a));
+
+type Spread = { mean: number; sd: number };
+const spread = (xs: number[]): Spread => {
+  const mean = xs.reduce((s, x) => s + x, 0) / (xs.length || 1);
+  const sd = Math.sqrt(xs.reduce((s, x) => s + (x - mean) ** 2, 0) / (xs.length || 1)) || 1;
+  return { mean, sd };
+};
+
+/** The usual |rg| for each pair of domains, and for each trait against every other trait. */
+const baselines = new WeakMap<Data, { domains: Map<string, Spread>; traits: Map<number, Spread> }>();
+function uxBaselines(data: Data) {
   let out = baselines.get(data);
   if (out) return out;
-  const acc = new Map<string, number[]>();
+  const byDomain = new Map<string, number[]>();
+  const byTrait = new Map<number, number[]>();
   for (const a of data.traits)
     for (const b of data.traits) {
       if (a.id === b.id) continue;
       const r = rgOf(data, a.id, b.id);
       if (r === null) continue;
       const k = `${a.domain}|${b.domain}`;
-      (acc.get(k) ?? acc.set(k, []).get(k)!).push(Math.abs(r));
+      (byDomain.get(k) ?? byDomain.set(k, []).get(k)!).push(Math.abs(r));
+      (byTrait.get(a.id) ?? byTrait.set(a.id, []).get(a.id)!).push(Math.abs(r));
     }
-  out = new Map();
-  for (const [k, xs] of acc) {
-    const mean = xs.reduce((s, x) => s + x, 0) / xs.length;
-    const sd = Math.sqrt(xs.reduce((s, x) => s + (x - mean) ** 2, 0) / xs.length) || 1;
-    out.set(k, { mean, sd });
-  }
+  out = {
+    domains: new Map([...byDomain].map(([k, xs]) => [k, spread(xs)])),
+    traits: new Map([...byTrait].map(([k, xs]) => [k, spread(xs)])),
+  };
   baselines.set(data, out);
   return out;
 }
 
 /**
- * The answer's most surprising link outside its own domain: the trait whose |rg| with the answer stands out most
- * against how strongly the two domains usually correlate (a z-score), so a link between domains that rarely
- * share genes beats an obvious one like a medication and the condition it treats. Near-duplicate measures
- * (|rg| above UX_MAX_RG) are skipped. Either sign counts.
+ * The answer's most surprising link outside its own domain. A link scores by how far its |rg| stands above what
+ * is usual, measured three ways (as z-scores): for the two domains, for the answer, and for the other trait. It
+ * takes the weakest of the three, so a trait that shares genes with everything (a hub) can't win just by being
+ * strong, and a link between domains that often share genes can't win either. Near-duplicate measures (|rg|
+ * above UX_MAX_RG), the generic traits in UX_GENERIC and the pairs in UX_OBVIOUS are skipped. Either sign counts.
  * Falls back to the largest |rg| outside the domain if nothing passes the thresholds.
  */
 export function unexpectedConnection(data: Data, answerId: number): number | null {
   const domain = data.byId.get(answerId)!.domain;
-  const base = domainBaselines(data);
+  const base = uxBaselines(data);
+  const own = base.traits.get(answerId);
   let best: number | null = null;
   let bestScore = -Infinity;
   let strongest: number | null = null;
@@ -238,11 +281,12 @@ export function unexpectedConnection(data: Data, answerId: number): number | nul
     if (t.id === answerId || t.domain === domain) continue;
     const rg = rgOf(data, answerId, t.id);
     if (rg === null) continue;
-    if (Math.abs(rg) > strongestAbs) [strongest, strongestAbs] = [t.id, Math.abs(rg)];
+    const abs = Math.abs(rg);
+    if (abs > strongestAbs && !UX_GENERIC.has(t.id)) [strongest, strongestAbs] = [t.id, abs];
     const se = seOf(data, answerId, t.id);
-    if (Math.abs(rg) < UX_MIN_RG || Math.abs(rg) > UX_MAX_RG || se === null || se > UX_MAX_SE) continue;
-    const b = base.get(`${domain}|${t.domain}`);
-    const score = b ? (Math.abs(rg) - b.mean) / b.sd : Math.abs(rg);
+    if (UX_GENERIC.has(t.id) || obvious(answerId, t.id) || abs < UX_MIN_RG || abs > UX_MAX_RG || se === null || se > UX_MAX_SE) continue;
+    const z = (s: Spread | undefined) => (s ? (abs - s.mean) / s.sd : abs);
+    const score = Math.min(z(base.domains.get(`${domain}|${t.domain}`)), z(own), z(base.traits.get(t.id)));
     if (score > bestScore) [best, bestScore] = [t.id, score];
   }
   return best ?? strongest;

@@ -40,6 +40,8 @@ export const WIN_PULSE_TRAVEL_MS = 1200;
 /** Step 1: as the last pulses arrive, the chromosome bands around the rim light up in an uneven cascade. */
 export const BAND_CASCADE_MS = 700; // first band to last band starting
 export const BAND_FLASH_MS = 650; // each band's own flash
+/** With the bands, the film grain thickens and settles again over this long. */
+export const GRAIN_SURGE_MS = 1600;
 /** Step 1: the answer's name revealed left to right under the centre. */
 export const WIN_NAME_REVEAL_MS = 1400;
 /** Pause after the name, before step 2. */

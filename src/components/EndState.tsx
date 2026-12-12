@@ -19,6 +19,7 @@ interface Props {
   guessList: ReactNode; // the side table, shown in YOUR GUESSES
   stage: number; // how much has appeared: 1 result and stats, 2 + unexpected connection, 3 + the other sections (0: nothing yet)
   animate: boolean; // parts reveal as they appear (the win sequence); false when returning to a finished game
+  onAgain?: () => void; // Practice only: a new round
 }
 
 /** The existing left-to-right reveal, for a part of the panel that appears during the win sequence. */
@@ -189,6 +190,7 @@ export default function EndState(p: Props) {
           </div>
           <div className="end-actions">
             <button className="quiet" onClick={share}>{copied ? "Copied" : "Copy"}</button>
+            {!p.daily && p.onAgain && <button className="quiet" onClick={p.onAgain}>Again</button>}
             {p.daily && <Countdown date={p.daily} />}
           </div>
         </Appear>

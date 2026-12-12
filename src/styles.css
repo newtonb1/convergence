@@ -11,13 +11,27 @@ body {
   text-transform: uppercase;
 }
 /* film grain over everything but the board, about 8% */
-:root { --board-mask: radial-gradient(circle at var(--board-x, -9999px) var(--board-y, -9999px),
+:root { --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.5 0 0 0 0 0.5 0 0 0 0 0.5 0 0 0 1.6 -0.3'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  --board-mask: radial-gradient(circle at var(--board-x, -9999px) var(--board-y, -9999px),
   transparent 0, transparent var(--board-r, 0px), var(--bg) calc(var(--board-r, 0px) + 40px)); }
 body::after {
   content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 50; opacity: 0.08;
   -webkit-mask-image: var(--board-mask); mask-image: var(--board-mask);
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.5 0 0 0 0 0.5 0 0 0 0 0.5 0 0 0 1.6 -0.3'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-image: var(--grain);
 }
+/* step 1 of the win sequence ends with the grain briefly thickening, then settling, as if a signal just locked in */
+body.grain-surge::after { animation: m-grain var(--gs) ease-out both; }
+@keyframes m-grain { 0% { opacity: 0.08; background-size: 220px; }
+  16% { opacity: 0.2; background-size: 330px; background-position: 13px 7px; }
+  34% { opacity: 0.16; background-size: 290px; background-position: -9px 18px; }
+  100% { opacity: 0.08; background-size: 220px; background-position: 0 0; } }
+/* the board has no grain of its own, so it gets a share of the surge, faded out towards the ring's edge */
+.board-grain { position: absolute; inset: 0; pointer-events: none; z-index: 3; opacity: 0; background-image: var(--grain);
+  animation: m-board-grain var(--dur) ease-out var(--d) both; }
+@keyframes m-board-grain { 0% { opacity: 0; background-size: 220px; }
+  16% { opacity: 0.13; background-size: 330px; background-position: 13px 7px; }
+  34% { opacity: 0.09; background-size: 290px; background-position: -9px 18px; }
+  100% { opacity: 0; background-size: 220px; background-position: 0 0; } }
 /* the board has no grain, so it gets the shade the grain gives the rest of the page, with the same soft edge */
 body::before {
   content: ""; position: fixed; inset: 0; pointer-events: none; z-index: -2;
@@ -179,15 +193,16 @@ aside { flex: 0 0 360px; display: flex; flex-direction: column; gap: 28px; paddi
 .m-win-halo { animation: m-win-halo var(--dur) ease-in-out var(--d) both; }
 @keyframes m-win-halo { 0%, 100% { fill-opacity: 0.16; } 55% { fill-opacity: 0.45; } }
 .m-win-q { animation: m-out var(--dur) ease-in var(--d) both; }
-/* a pulse runs out along each link: a short bright dash travelling from the centre to the bubble (pathLength 1) */
+/* a pulse runs out along each link like a comet: three dashes share a leading edge, the longer ones wider and
+   fainter, so the light tapers smoothly behind it (pathLength 1; --seg each dash's length, --po its opacity) */
 .m-win-pulse { stroke-dasharray: var(--seg) 3; stroke-dashoffset: calc(var(--seg) + 0.02); opacity: 0;
-  animation: m-win-pulse var(--dur) cubic-bezier(0.45, 0.05, 0.75, 0.95) var(--d) both; }
-@keyframes m-win-pulse { 0% { stroke-dashoffset: calc(var(--seg) + 0.02); opacity: 1; }
-  92% { opacity: 1; } 100% { stroke-dashoffset: -1; opacity: 0; } }
+  animation: m-win-pulse var(--dur) cubic-bezier(0.37, 0, 0.63, 1) var(--d) both; }
+@keyframes m-win-pulse { 0% { stroke-dashoffset: calc(var(--seg) + 0.02); opacity: 0; }
+  14% { opacity: var(--po); } 78% { opacity: var(--po); } 100% { stroke-dashoffset: calc(var(--seg) - 1); opacity: 0; } }
 /* each bubble flickers brighter as its pulse arrives */
 .m-win-flicker { opacity: 0; animation: m-win-flicker 520ms steps(1, end) var(--d) both; }
-@keyframes m-win-flicker { 0% { opacity: 0.7; } 14% { opacity: 0.25; } 26% { opacity: 0.8; } 44% { opacity: 0.4; }
-  62% { opacity: 0.55; } 78% { opacity: 0.2; } 100% { opacity: 0; } }
+@keyframes m-win-flicker { 0% { opacity: 0.4; } 14% { opacity: 0.15; } 26% { opacity: 0.45; } 44% { opacity: 0.25; }
+  62% { opacity: 0.32; } 78% { opacity: 0.12; } 100% { opacity: 0; } }
 /* then the chromosome bands light up in an uneven cascade, as if just stained */
 .m-win-stain { opacity: 0; animation: m-win-stain var(--dur) ease-out var(--d) both; }
 @keyframes m-win-stain { 0% { opacity: 0; } 12% { opacity: 0.55; } 30% { opacity: 0.25; } 46% { opacity: 0.42; }

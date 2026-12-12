@@ -9,7 +9,7 @@ import { measure, placeLabels, type ArcRegion, type Box, type LabelReq } from ".
 import {
   CAPTION_AFTER_MS, CAPTION_DELAY_MS, CAPTION_HOLD_MS, DRAW_EASE, GUESS_DRAW_MS, HOVER_FADE_MS, HOVER_OUT_MS, HOVER_REVEAL_MS, LABEL_FADE_MS, LABEL_HOLD_MS, LABEL_REVEAL_MS, OPENING_DRAW_MS, OPENING_JITTER_MS,
   OPENING_STAGGER_MS, POP_EASE, POP_MS, REDUCED_FADE_MS, RESTORE_FADE_MS, prefersReducedMotion,
-  BAND_CASCADE_MS, BAND_FLASH_MS, CONNECTION_DRAW_MS, NETWORK_LINE_DRAW_MS, WIN_CENTRE_MS, WIN_NAME_REVEAL_MS,
+  BAND_CASCADE_MS, BAND_FLASH_MS, CONNECTION_DRAW_MS, GRAIN_SURGE_MS, NETWORK_LINE_DRAW_MS, WIN_CENTRE_MS, WIN_NAME_REVEAL_MS,
   WIN_PULSE_STAGGER_MS, WIN_PULSE_TRAVEL_MS, networkStarts, type WinTimeline,
 } from "../motion";
 import { rgOf, rngFrom, type Ranking } from "../puzzle";
@@ -65,7 +65,9 @@ const DISC_PX = 15; // the centre disc's radius
 const BOIL_FRAMES = 3; // a hovered link "boils": it cycles through this many slightly different wobbles...
 const BOIL_MS = 120; // ...one every this many ms, the way hand-drawn animation keeps a still line alive
 const BOIL_JITTER_PX = 0.6; // and its bubble shifts by up to this much each frame
-const PULSE_SEG = 0.14; // the win pulse's bright dash, as a fraction of its link's length
+/** The win pulse's three layers, outermost first: dash length (fraction of the link), width px, opacity, and
+ * whether it is the link's own colour (else ink). They share a leading edge, so together they taper. */
+const PULSE_LAYERS: [number, number, number, boolean][] = [[0.3, 6, 0.16, true], [0.16, 3, 0.32, true], [0.06, 1.4, 0.6, false]];
 
 function wrap(text: string, width: number, maxLines: number): string[] {
   const lines: string[] = [];
@@ -562,6 +564,20 @@ export default function Board(p: Props) {
     );
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [endMode, tl, p.answerId]);
+  /** As the bands stain, the page's film grain thickens and settles (the board gets its own share below). */
+  const surgeAt = tl.name - 150;
+  useEffect(() => {
+    if (endMode !== "play") return;
+    const body = document.body;
+    body.style.setProperty("--gs", ms(GRAIN_SURGE_MS));
+    const on = window.setTimeout(() => body.classList.add("grain-surge"), surgeAt);
+    const off = window.setTimeout(() => body.classList.remove("grain-surge"), surgeAt + GRAIN_SURGE_MS);
+    return () => {
+      window.clearTimeout(on);
+      window.clearTimeout(off);
+      body.classList.remove("grain-surge");
+    };
+  }, [endMode, surgeAt]);
 
   // ---- links and bubbles ----
   const bubbleHandlers = (id: number, focusable: boolean) => ({
@@ -782,17 +798,18 @@ export default function Board(p: Props) {
             {shownGuesses.map((g) => link(`lg${g}`, g, animOf(`g${g}`)))}
           </g>
 
-          {/* step 1: a bright dash runs out along each link, over a wider glow in the link's own colour */}
+          {/* step 1: a tapering pulse of light runs out along each link */}
           {pulses.length > 0 && (
             <g fill="none" strokeLinecap="round" strokeLinejoin="round" pointerEvents="none">
               {pulses.map((u) => {
                 const [x, y] = pos(u.id);
                 const d = linkPath(u.id, x, y);
-                const st = { ...winVars(u.start, u.dur), "--seg": PULSE_SEG } as CSSProperties;
                 return (
                   <g key={`pu${u.id}`}>
-                    <path d={d} pathLength={1} stroke={fillOf(u.id)} strokeOpacity={0.4} strokeWidth={px(5)} className="m-win-pulse" style={st} />
-                    <path d={d} pathLength={1} stroke={ink} strokeWidth={px(1.8)} className="m-win-pulse" style={st} />
+                    {PULSE_LAYERS.map(([seg, w, po, own], i) => (
+                      <path key={i} d={d} pathLength={1} stroke={own ? fillOf(u.id) : ink} strokeWidth={px(w)} className="m-win-pulse"
+                        style={{ ...winVars(u.start, u.dur), "--seg": seg, "--po": po } as CSSProperties} />
+                    ))}
                   </g>
                 );
               })}
@@ -838,6 +855,14 @@ export default function Board(p: Props) {
             )}
           </g>
         </svg>
+
+        {/* step 1's grain surge, on the board: masked to the ring so it meets the page's grain softly */}
+        {endMode === "play" && (() => {
+          const [gx, gy] = toPx(CX, CY);
+          const gr = BOARD_R * scalePx;
+          const m = `radial-gradient(circle at ${gx}px ${gy}px, #000 0, #000 ${gr}px, transparent ${gr + 40}px)`;
+          return <div className="board-grain" style={{ ...winVars(surgeAt, GRAIN_SURGE_MS), WebkitMaskImage: m, maskImage: m }} />;
+        })()}
 
         {/* end of game: the answer's name under the centre, revealed left to right in step 1, then kept */}
         {showAll && centreLines.length > 0 && (() => {

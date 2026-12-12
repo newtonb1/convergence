@@ -345,7 +345,8 @@ export function Game({ data }: { data: Data }) {
           {gameOver ? (
             <EndState key={puzzleId} data={data} answerId={answerId} guesses={guesses} won={won} ranking={ranking}
               daily={mode === "daily" ? date : null} stats={mode === "daily" ? stats : null}
-              unexpectedId={unexpectedId} guessList={guessList} stage={panelStage} animate={endMode === "play" || endMode === "fade"} />
+              unexpectedId={unexpectedId} guessList={guessList} stage={panelStage} animate={endMode === "play" || endMode === "fade"}
+              onAgain={mode === "practice" ? newPractice : undefined} />
           ) : (
             <>
               <SearchBox traits={data.traits} usedLabel={usedLabel} disabled={gameOver} onGuess={guess}
