@@ -1,5 +1,4 @@
-import { useEffect, type CSSProperties } from "react";
-import { hintShimmer, pencilScratch } from "../sound";
+import type { CSSProperties } from "react";
 import { DOMAIN_LABELS, type Domain } from "../config";
 import { LABEL_REVEAL_MS, REDUCED_FADE_MS, prefersReducedMotion } from "../motion";
 import { tk } from "../theme";
@@ -18,11 +17,10 @@ interface Props {
 function Notice({ text, onShow }: { text: string; onShow: () => void }) {
   const reduced = prefersReducedMotion();
   const style = { "--rv": `${reduced ? REDUCED_FADE_MS : LABEL_REVEAL_MS}ms` } as CSSProperties;
-  useEffect(() => hintShimmer(), []); // a tiny shimmer as the notice appears
   return (
     <div className={reduced ? "hint hint-notice reveal-in reduced" : "hint hint-notice reveal-in"} style={style}>
       <span className="hint-label">{text}</span>
-      <button className="link hint-show" onClick={() => { pencilScratch(); onShow(); }}>Show</button>
+      <button className="link hint-show" onClick={onShow}>Show</button>
     </div>
   );
 }

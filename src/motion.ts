@@ -7,7 +7,7 @@ export const OPENING_STAGGER_MS = 450;
 /** ...plus up to this much seeded jitter, so no two ever start together. */
 export const OPENING_JITTER_MS = 150;
 /** Each new guess's line. */
-export const GUESS_DRAW_MS = 900;
+export const GUESS_DRAW_MS = 1300;
 /** Bubble scale-in once its line arrives. */
 export const POP_MS = 300;
 /** Left-to-right reveal of a label. */

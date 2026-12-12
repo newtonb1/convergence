@@ -68,7 +68,6 @@ const BOIL_MS = 120; // ...one every this many ms, the way hand-drawn animation 
 const BOIL_JITTER_PX = 0.6; // and its bubble shifts by up to this much each frame
 /** The win pulse's three layers, outermost first: dash length (fraction of the link), width px, opacity, and
  * whether it is the link's own colour (else ink). They share a leading edge, so together they taper. */
-const SOUND_RIPPLE = sound.SOUND.RIPPLE_GLINTS;
 const PULSE_LAYERS: [number, number, number, boolean][] = [[0.3, 6, 0.16, true], [0.16, 3, 0.32, true], [0.06, 1.4, 0.6, false]];
 
 function wrap(text: string, width: number, maxLines: number): string[] {
@@ -426,8 +425,8 @@ export default function Board(p: Props) {
   // ---- sound: follows the animations, timed from the same constants ----
   /** Stereo position of a trait: the board's left edge -1, right edge +1. */
   const panOf = (id: number) => Math.max(-1, Math.min(1, (pos(id)[0] - CX) / BOARD_R));
-  const linkAndPop = (g: sound.Group | null, startMs: number, drawMs: number, id: number) =>
-    sound.linkAndPop(g, startMs, drawMs, rgFor(id), panOf(id));
+  const linkCrackle = (g: sound.Group | null, startMs: number, drawMs: number, id: number) =>
+    sound.linkCrackle(g, startMs, drawMs, rgFor(id), panOf(id));
   const openingSound = useRef<sound.Group | null>(null);
 
   // Opening: the caption reveals under the centre first, holds and unwrites; then the starting traits grow out,
@@ -446,7 +445,7 @@ export default function Board(p: Props) {
       hold: LABEL_HOLD_MS,
     }));
     setLabels(ls);
-    // Sound: each starting trait's crackle and pop, staggered exactly as its line, over a quiet low swell.
+    // Sound: each starting trait's crackle, staggered exactly as its line, over a quiet low bed of noise.
     openingSound.current?.fadeOut();
     const starts = p.anchors.map((a) => op.anim.get(`a${a.id}`)).filter((a): a is Exclude<Anim, { kind: "none" }> => !!a && a.kind !== "none");
     if (starts.length) {
@@ -458,7 +457,7 @@ export default function Board(p: Props) {
         p.anchors.forEach((a) => {
           const an = op.anim.get(`a${a.id}`);
           if (!an || an.kind === "none") return;
-          linkAndPop(g, an.delay - now, an.kind === "draw" ? an.dur : 0, a.id);
+          linkCrackle(g, an.delay - now, an.kind === "draw" ? an.dur : 0, a.id);
         });
     }
     if (op.caption)
@@ -475,8 +474,8 @@ export default function Board(p: Props) {
     op.labelled.add(lastGuess);
     const l: Reveal = { key: `g${lastGuess}`, id: lastGuess, delay: reduced ? 0 : GUESS_DRAW_MS + POP_MS, hold: LABEL_HOLD_MS };
     setLabels((prev) => [...prev.filter((x) => !x.key.startsWith("g")), l]);
-    // Sound: the link's crackle for exactly its draw, then the pop as the bubble lands.
-    linkAndPop(null, 0, reduced ? 0 : GUESS_DRAW_MS, lastGuess);
+    // Sound: the link's crackle for exactly its draw.
+    linkCrackle(null, 0, reduced ? 0 : GUESS_DRAW_MS, lastGuess);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [lastGuess, openingKey]);
 
@@ -610,17 +609,12 @@ export default function Board(p: Props) {
     if (endMode !== "play") return;
     const began = performance.now();
     const won = p.guesses.includes(p.answerId);
-    const step = Math.max(1, Math.floor(stains.length / SOUND_RIPPLE));
-    const ripple = [...stains].sort((a, b) => a.delay - b.delay).filter((_, i) => i % step === 0)
-      .map((b) => ({ at: b.delay, pan: Math.sin((((b.from + b.to) / 2) * Math.PI) / 180) }));
     const g = sound.winSequence({
       won,
       pulses: pulses.map((u) => ({ start: u.start, dur: u.dur, rg: rgFor(u.id), pan: panOf(u.id) })),
-      ripple,
-      connection: uxId !== null
-        ? { draw: { start: tl.connection, dur: CONNECTION_DRAW_MS, rg: rgFor(uxId), pan: panOf(uxId) }, land: tl.connection + CONNECTION_DRAW_MS }
-        : { draw: null, land: tl.label },
-      stars: network.map((id) => ({ at: tl.network + netStart.get(id)! + NETWORK_LINE_DRAW_MS, deg: p.angles.get(id) ?? 0 })),
+      stains: stains.map((b) => ({ at: b.delay, pan: Math.sin((((b.from + b.to) / 2) * Math.PI) / 180) })),
+      connection: uxId !== null ? { start: tl.connection, dur: CONNECTION_DRAW_MS, rg: rgFor(uxId), pan: panOf(uxId) } : null,
+      links: network.map((id) => ({ start: tl.network + netStart.get(id)!, dur: NETWORK_LINE_DRAW_MS, rg: rgFor(id), deg: p.angles.get(id) ?? 0 })),
       network: tl.network,
       done: tl.done,
     });
