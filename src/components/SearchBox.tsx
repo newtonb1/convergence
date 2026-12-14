@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from "react";
+import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { missScratch } from "../sound";
 import { fadeLayer, useSize } from "../fade";
 import { logMiss, norm, search } from "../search";
@@ -23,7 +23,6 @@ interface Props {
 }
 
 const MIN_CHARS = 2; // no suggestions before this, so the box can't be used to browse
-const MAX_SUGGESTIONS = 6;
 
 /** Show the letters of `text` that the query accounts for in --ink, the rest dim. */
 function Highlight({ text, query }: { text: string; query: string }) {
@@ -60,7 +59,7 @@ export default function SearchBox({ traits, usedLabel, disabled, onGuess, lastGu
   const [didYouMean, setDidYouMean] = useState<Trait[]>([]);
 
   const matches = useMemo(
-    () => (norm(query).length < MIN_CHARS ? [] : search(traits, query, MAX_SUGGESTIONS)),
+    () => (norm(query).length < MIN_CHARS ? [] : search(traits, query, Infinity)),
     [traits, query],
   );
 
@@ -73,12 +72,17 @@ export default function SearchBox({ traits, usedLabel, disabled, onGuess, lastGu
     setDidYouMean([]);
   };
 
+  // Arrow keys scroll the highlighted row into view; hovering doesn't (the row is already under the pointer).
+  const keyNav = useRef(false);
+
   const onKey = (e: React.KeyboardEvent) => {
     if (e.key === "ArrowDown") {
       setOpen(true);
+      keyNav.current = true;
       setActive((a) => Math.min(a + 1, matches.length - 1));
       e.preventDefault();
     } else if (e.key === "ArrowUp") {
+      keyNav.current = true;
       setActive((a) => Math.max(a - 1, 0));
       e.preventDefault();
     } else if (e.key === "Enter") {
@@ -100,9 +104,26 @@ export default function SearchBox({ traits, usedLabel, disabled, onGuess, lastGu
     } else if (e.key === "Escape") setOpen(false);
   };
 
+  const wrapRef = useRef<HTMLDivElement>(null);
   const listRef = useRef<HTMLUListElement>(null);
   const listOpen = open && matches.length > 0;
-  const listSize = useSize(listRef, [listOpen]);
+  const listSize = useSize(wrapRef, [listOpen]);
+
+  // A new query starts the list from the top.
+  useLayoutEffect(() => {
+    if (listRef.current) listRef.current.scrollTop = 0;
+  }, [query]);
+
+  useLayoutEffect(() => {
+    if (!keyNav.current) return;
+    keyNav.current = false;
+    const ul = listRef.current;
+    const li = ul?.querySelector<HTMLLIElement>("li.active");
+    if (!ul || !li) return;
+    if (li.offsetTop < ul.scrollTop) ul.scrollTop = li.offsetTop;
+    else if (li.offsetTop + li.offsetHeight > ul.scrollTop + ul.clientHeight)
+      ul.scrollTop = li.offsetTop + li.offsetHeight - ul.clientHeight;
+  }, [active]);
 
   const typing = query.trim().length > 0;
   const showFeedback = !typing && !miss && lastGuess && !lastGuess.win;
@@ -129,9 +150,10 @@ export default function SearchBox({ traits, usedLabel, disabled, onGuess, lastGu
         spellCheck={false}
       />
       {listOpen && (
-        <ul ref={listRef} className="matches">
-          {/* the background fade: hides the side table under the list, nothing else */}
-          {listSize && <li className="matches-fade" aria-hidden="true" style={fadeLayer(listSize.w, listSize.h, true)} />}
+        <div ref={wrapRef} className="matches-wrap">
+          {/* the background fade: hides the side table under the list, nothing else; it stays put while the list scrolls */}
+          {listSize && <div className="matches-fade" aria-hidden="true" style={fadeLayer(listSize.w, listSize.h, true)} />}
+          <ul ref={listRef} className="matches">
           {matches.map((m, i) => {
             const used = usedLabel(m.t.id);
             return (
@@ -141,7 +163,8 @@ export default function SearchBox({ traits, usedLabel, disabled, onGuess, lastGu
               </li>
             );
           })}
-        </ul>
+          </ul>
+        </div>
       )}
       {miss === "on the board" ? (
         <div className="search-note">Already on the board</div>
