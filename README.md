@@ -1,4 +1,4 @@
-# Convergence (formerly rGdle) prototype
+# Convergence
 
 Guess the hidden UK Biobank trait. Each guess lands at a distance set by its genetic correlation (rg) with the answer,
 from the Neale Lab UKBB LDSC release.
