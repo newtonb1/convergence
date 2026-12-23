@@ -88,6 +88,8 @@ button.quiet.on { color: var(--ink); }
 /* DAILY / PRACTICE sit on the title's baseline */
 .title { display: flex; align-items: baseline; gap: 18px; flex-wrap: wrap; }
 .modes { display: flex; gap: 14px; }
+/* RESET (Practice only) stands a little apart from the mode switch */
+.modes .reset { margin-left: 10px; }
 .header-right { margin-left: auto; display: flex; align-items: baseline; gap: 18px; }
 button.help { font-family: "DM Serif Display", serif; font-size: 22px; color: var(--ink-dim); text-decoration: none;
   padding: 0 4px; line-height: 1; }

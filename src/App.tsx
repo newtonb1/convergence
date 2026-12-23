@@ -316,6 +316,9 @@ export function Game({ data }: { data: Data }) {
             <button className={mode === "practice" ? "quiet on" : "quiet"} aria-pressed={mode === "practice"} onClick={goPractice}>
               Practice
             </button>
+            {mode === "practice" && !gameOver && (
+              <button className="quiet reset" title="Start over with a new trait" onClick={newPractice}>Reset</button>
+            )}
           </nav>
         </div>
         <div className="header-right">
